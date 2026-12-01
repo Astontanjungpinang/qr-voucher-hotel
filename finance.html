@@ -178,7 +178,7 @@
         </div>
     </div>
 
-    <!-- Ringkasan KPI (7 Kartu Termasuk Total Kamar & Sinkron dengan Resto) -->
+    <!-- Ringkasan KPI (7 Kartu Termasuk Total Kamar & Sinkron 100% dengan Resto) -->
     <div class="row g-2 mb-3 row-cols-2 row-cols-md-4 row-cols-lg-7">
         <div class="col">
             <div class="kpi-card" style="border-top-color: #475569;">
@@ -297,8 +297,6 @@
         loadAuditReport(false);
     };
 
-    // Samakan aturan kelayakan sarapan dengan Resto:
-    // Tamu berhak sarapan pada tanggal D jika tglCheckin < D <= tglCheckout
     function isEligibleForBreakfastPeriod(row, startDate, endDate) {
         if (!row.tglCheckin || !row.tglCheckout) return true;
         if (!startDate && !endDate) return true;
@@ -320,7 +318,7 @@
         if (!forceRefresh && Array.isArray(financeReportCache[cacheKey])) {
             rawReportData = financeReportCache[cacheKey];
             updatePrintPeriodLabel(startDate, endDate);
-            calculateKPIs(rawReportData);
+            calculateKPIs(rawReportData, startDate, endDate);
             renderFilteredTable();
             return;
         }
@@ -347,7 +345,7 @@
                 rawReportData = serverRows.filter(r => isEligibleForBreakfastPeriod(r, startDate, endDate));
                 financeReportCache[cacheKey] = rawReportData;
                 updatePrintPeriodLabel(startDate, endDate);
-                calculateKPIs(rawReportData);
+                calculateKPIs(rawReportData, startDate, endDate);
                 renderFilteredTable();
             } else {
                 tbody.innerHTML = `<tr><td colspan="13" class="text-center text-danger py-4">${res ? res.message : "Gagal memuat laporan."}</td></tr>`;
@@ -385,8 +383,9 @@
         }
     }
 
-    function calculateKPIs(data) {
+    function calculateKPIs(data, startDate, endDate) {
         const uniqueRooms = new Set();
+        const isSingleDay = Boolean(startDate && endDate && startDate === endDate);
         let totalIssued = 0;
         let totalRedeemed = 0;
         let totalActive = 0;
@@ -416,8 +415,9 @@
                 totalExpired += pax;
             }
 
+            // Pada laporan harian, 1 voucher maksimal 1 pax sarapan per hari agar identik dengan Resto
             if (scanCount > 0) {
-                totalRedeemed += scanCount;
+                totalRedeemed += isSingleDay ? Math.min(pax, scanCount) : scanCount;
             } else {
                 totalActive += pax;
             }
