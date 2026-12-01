@@ -19,7 +19,7 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
         .report-container {
-            max-width: 1220px;
+            max-width: 1280px;
             margin: 0 auto;
         }
         .report-header {
@@ -33,26 +33,26 @@
             background: #ffffff;
             border: 1px solid var(--card-border);
             border-radius: 10px;
-            padding: 14px 16px;
+            padding: 12px 14px;
             height: 100%;
             border-top: 4px solid #64748b;
         }
         .kpi-title {
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.4px;
+            letter-spacing: 0.3px;
             color: var(--text-muted);
             margin-bottom: 4px;
         }
         .kpi-value {
-            font-size: 1.65rem;
+            font-size: 1.55rem;
             font-weight: 800;
             line-height: 1.15;
             font-variant-numeric: tabular-nums;
         }
         .kpi-sub {
-            font-size: 0.78rem;
+            font-size: 0.74rem;
             color: var(--text-muted);
             margin-top: 4px;
         }
@@ -110,7 +110,7 @@
                 break-inside: avoid;
             }
             .kpi-value {
-                font-size: 1.3rem;
+                font-size: 1.25rem;
             }
             .table thead th {
                 background-color: #e2e8f0 !important;
@@ -160,11 +160,11 @@
 
         <div class="row g-2 align-items-end">
             <div class="col-md-3 col-6">
-                <label class="form-label small fw-bold mb-1">Dari Tanggal</label>
+                <label class="form-label small fw-bold mb-1">Dari Tanggal Sarapan</label>
                 <input type="date" id="startDateInput" class="form-control form-control-sm">
             </div>
             <div class="col-md-3 col-6">
-                <label class="form-label small fw-bold mb-1">Sampai Tanggal</label>
+                <label class="form-label small fw-bold mb-1">Sampai Tanggal Sarapan</label>
                 <input type="date" id="endDateInput" class="form-control form-control-sm">
             </div>
             <div class="col-md-3 col-6">
@@ -178,44 +178,51 @@
         </div>
     </div>
 
-    <!-- Ringkasan KPI -->
-    <div class="row g-3 mb-3">
-        <div class="col-md-2 col-6">
+    <!-- Ringkasan KPI (7 Kartu Termasuk Total Kamar & Sinkron dengan Resto) -->
+    <div class="row g-2 mb-3 row-cols-2 row-cols-md-4 row-cols-lg-7">
+        <div class="col">
+            <div class="kpi-card" style="border-top-color: #475569;">
+                <div class="kpi-title">Total Kamar</div>
+                <div class="kpi-value text-secondary" id="kpiRooms">0</div>
+                <div class="kpi-sub">Kamar aktif sarapan</div>
+            </div>
+        </div>
+        <div class="col">
             <div class="kpi-card" style="border-top-color: #2563eb;">
                 <div class="kpi-title">Total Terbit</div>
                 <div class="kpi-value text-primary" id="kpiIssued">0</div>
-                <div class="kpi-sub">Voucher / Pax dibuat</div>
+                <div class="kpi-sub">Voucher / Pax berhak</div>
             </div>
         </div>
-        <div class="col-md-2 col-6">
+        <div class="col">
             <div class="kpi-card" style="border-top-color: #16a34a;">
                 <div class="kpi-title">Total Terpakai</div>
                 <div class="kpi-value text-success" id="kpiRedeemed">0</div>
                 <div class="kpi-sub">Sudah di-scan resto</div>
             </div>
         </div>
-        <div class="col-md-2 col-6">
+        <div class="col">
             <div class="kpi-card" style="border-top-color: #0ea5e9;">
-                <div class="kpi-title">Sisa Aktif</div>
+                <div class="kpi-title">Belum Scan / Aktif</div>
                 <div class="kpi-value text-info" id="kpiActive">0</div>
-                <div class="kpi-sub">Belum terpakai (valid)</div>
+                <div class="kpi-sub" id="kpiReconPctSub">Rekonsiliasi: 0.0%</div>
             </div>
         </div>
-        <div class="col-md-2 col-6">
+        <div class="col">
             <div class="kpi-card" style="border-top-color: #dc2626;">
                 <div class="kpi-title">Void / Expired</div>
                 <div class="kpi-value text-danger" id="kpiVoidExpired">0</div>
                 <div class="kpi-sub" id="kpiVoidExpiredSub">Void: 0 | Exp: 0</div>
             </div>
         </div>
-        <div class="col-md-2 col-6">
+        <div class="col">
             <div class="kpi-card" style="border-top-color: #f59e0b;">
                 <div class="kpi-title">Extra Bed (Paid)</div>
                 <div class="kpi-value text-warning" id="kpiEbPaid">0</div>
                 <div class="kpi-sub">Tagihan / revenue EB</div>
             </div>
         </div>
-        <div class="col-md-2 col-6">
+        <div class="col">
             <div class="kpi-card" style="border-top-color: #8b5cf6;">
                 <div class="kpi-title">Compliment</div>
                 <div class="kpi-value" style="color: #7c3aed;" id="kpiCompliment">0</div>
@@ -231,7 +238,9 @@
             <div class="d-flex align-items-center gap-2 no-print">
                 <select id="statusFilterSelect" onchange="renderFilteredTable()" class="form-select form-select-sm" style="width: auto;">
                     <option value="ALL">Semua Status</option>
-                    <option value="REDEEMED">REDEEMED (Terpakai)</option>
+                    <option value="SCANNED">SUDAH SCAN (Periode Ini)</option>
+                    <option value="UNSCANNED">BELUM SCAN (Periode Ini)</option>
+                    <option value="REDEEMED">REDEEMED</option>
                     <option value="AKTIF">AKTIF</option>
                     <option value="VOID">VOID (Dibatalkan)</option>
                     <option value="EXPIRED">EXPIRED</option>
@@ -270,7 +279,7 @@
 </div>
 
 <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxHKMsSjwmmarxfdHDCGgsptSCF4izi4yj7AwAaePuf9wLbvDIm2DXypldgWhRUNwuV8g/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxYFfGCsueJbGVdpo--wU_29Lb3oXUA6UXLLpyJVinm20xWSUQCPhSJ1nz3AFL1K8qbtQ/exec";
     let rawReportData = [];
     const financeReportCache = {};
     let isFinanceLoading = false;
@@ -287,6 +296,16 @@
 
         loadAuditReport(false);
     };
+
+    // Samakan aturan kelayakan sarapan dengan Resto:
+    // Tamu berhak sarapan pada tanggal D jika tglCheckin < D <= tglCheckout
+    function isEligibleForBreakfastPeriod(row, startDate, endDate) {
+        if (!row.tglCheckin || !row.tglCheckout) return true;
+        if (!startDate && !endDate) return true;
+        const s = startDate || endDate;
+        const e = endDate || startDate;
+        return row.tglCheckin < e && s <= row.tglCheckout;
+    }
 
     function loadAuditReport(forceRefresh = true) {
         const startDate = document.getElementById('startDateInput').value;
@@ -324,7 +343,8 @@
             btn.innerText = "Tampilkan Laporan";
 
             if (res && res.result === "success") {
-                rawReportData = res.data || [];
+                const serverRows = res.data || [];
+                rawReportData = serverRows.filter(r => isEligibleForBreakfastPeriod(r, startDate, endDate));
                 financeReportCache[cacheKey] = rawReportData;
                 updatePrintPeriodLabel(startDate, endDate);
                 calculateKPIs(rawReportData);
@@ -358,14 +378,15 @@
         const label = document.getElementById('printPeriodText');
         if (startDate && endDate) {
             label.innerText = startDate === endDate
-                ? `Tanggal: ${startDate}`
-                : `Periode: ${startDate} s/d ${endDate}`;
+                ? `Tanggal Sarapan: ${startDate}`
+                : `Periode Sarapan: ${startDate} s/d ${endDate}`;
         } else {
             label.innerText = "Semua Periode";
         }
     }
 
     function calculateKPIs(data) {
+        const uniqueRooms = new Set();
         let totalIssued = 0;
         let totalRedeemed = 0;
         let totalActive = 0;
@@ -380,37 +401,41 @@
             const ebType = (row.ebType || "none").toLowerCase();
             const scanCount = parseInt(row.totalScan || "0", 10);
 
-            if (status !== "VOID") {
-                totalIssued += pax;
-            }
-
             if (status === "VOID") {
                 totalVoid += pax;
-            } else if (status === "EXPIRED") {
-                totalExpired += pax;
-            } else if (status === "REDEEMED") {
-                totalRedeemed += pax;
-            } else {
-                if (scanCount > 0) {
-                    totalRedeemed += Math.min(pax, scanCount);
-                    totalActive += Math.max(0, pax - scanCount);
-                } else {
-                    totalActive += pax;
-                }
+                return;
             }
 
-            if (status !== "VOID") {
-                if (ebType === "paid") {
-                    totalEbPaid += pax;
-                } else if (ebType === "compliment" || ebType === "comp_pax" || ebType === "compliment_all") {
-                    totalCompliment += pax;
-                }
+            if (row.noKamar) {
+                uniqueRooms.add(row.noKamar);
+            }
+
+            totalIssued += pax;
+
+            if (status === "EXPIRED") {
+                totalExpired += pax;
+            }
+
+            if (scanCount > 0) {
+                totalRedeemed += scanCount;
+            } else {
+                totalActive += pax;
+            }
+
+            if (ebType === "paid") {
+                totalEbPaid += pax;
+            } else if (ebType === "compliment" || ebType === "comp_pax" || ebType === "compliment_all") {
+                totalCompliment += pax;
             }
         });
 
+        const reconPct = totalIssued > 0 ? ((totalRedeemed / totalIssued) * 100).toFixed(1) : "0.0";
+
+        document.getElementById('kpiRooms').innerText = uniqueRooms.size;
         document.getElementById('kpiIssued').innerText = totalIssued;
         document.getElementById('kpiRedeemed').innerText = totalRedeemed;
         document.getElementById('kpiActive').innerText = totalActive;
+        document.getElementById('kpiReconPctSub').innerText = `Rekonsiliasi: ${reconPct}%`;
         document.getElementById('kpiVoidExpired').innerText = totalVoid + totalExpired;
         document.getElementById('kpiVoidExpiredSub').innerText = `Void: ${totalVoid} | Exp: ${totalExpired}`;
         document.getElementById('kpiEbPaid').innerText = totalEbPaid;
@@ -423,9 +448,16 @@
 
         return rawReportData.filter(row => {
             const rowStatus = (row.status || "").toUpperCase();
-            if (statusFilter !== "ALL" && rowStatus !== statusFilter) {
+            const scanCount = parseInt(row.totalScan || "0", 10);
+
+            if (statusFilter === "SCANNED") {
+                if (rowStatus === "VOID" || scanCount === 0) return false;
+            } else if (statusFilter === "UNSCANNED") {
+                if (rowStatus === "VOID" || scanCount > 0) return false;
+            } else if (statusFilter !== "ALL" && rowStatus !== statusFilter) {
                 return false;
             }
+
             if (!keyword) return true;
 
             const vId = (row.voucherId || "").toLowerCase();
