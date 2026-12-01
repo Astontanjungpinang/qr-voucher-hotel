@@ -410,7 +410,6 @@
             showPinLock();
         } else {
             document.getElementById('activeStaffLabel').innerText = currentStaffName;
-            // Jalankan kamera segera tanpa menunggu validasi PIN latar belakang
             setTimeout(() => startCameraScanner(), 0);
             revalidateSavedPinSilently(currentStaffPin);
         }
@@ -535,13 +534,13 @@
         }
 
         const config = {
-    fps: 24,
-    qrbox: { width: 270, height: 270 },
-    aspectRatio: 1.0,
-    experimentalFeatures: {
-        useBarCodeDetectorIfSupported: true
-    }
-};
+            fps: 24,
+            qrbox: { width: 270, height: 270 },
+            aspectRatio: 1.0,
+            experimentalFeatures: {
+                useBarCodeDetectorIfSupported: true
+            }
+        };
 
         html5QrCode.start(
             { facingMode: "environment" },
@@ -603,7 +602,6 @@
                     katText = "COMPLIMENT";
                 }
 
-                // Invalidasi cache tanggal hari ini agar reconcile berikutnya memuat status terbaru
                 delete reconcileCacheByDate[todayStr];
 
                 box.className = "scan-result-box result-valid";
@@ -662,7 +660,7 @@
     }
 
     // =========================================================================
-    // LOGIKA RECONCILE HARIAN (100% SAMA DENGAN REPORT ACCOUNTING + CACHE)
+    // LOGIKA RECONCILE HARIAN (100% SINKRON ANTARA KPI & FILTER)
     // =========================================================================
     function loadDailyReconcile(forceRefresh = true) {
         const targetDate = document.getElementById('reconDateInput').value;
@@ -671,7 +669,6 @@
             return;
         }
 
-        // Gunakan cache jika sudah pernah dimuat untuk tanggal ini dan bukan paksa refresh
         if (!forceRefresh && Array.isArray(reconcileCacheByDate[targetDate])) {
             dailyRowsCache = reconcileCacheByDate[targetDate];
             calculateAndRenderReconcile(dailyRowsCache);
@@ -744,8 +741,9 @@
             totalTerbit++;
             totalPotensi += paxNum;
 
+            // 1 voucher hanya dihitung 1 pax per hari agar KPI hijau cocok 100% dengan tombol filter
             if (scanNum > 0) {
-                totalSudahScan += scanNum;
+                totalSudahScan += Math.min(paxNum, scanNum);
                 countScanned++;
             } else {
                 countUnscanned++;
@@ -820,7 +818,7 @@
                     <td class="text-muted small">${row.voucherId}</td>
                     <td>${katBadge}</td>
                     <td>${statusBadge}</td>
-                    <td class="fw-bold">${scanNum}x</td>
+                    <td class="fw-bold">${scanNum > 0 ? 1 : 0}x</td>
                     <td class="small text-muted">${row.historyScan || '-'}</td>
                 </tr>
             `;
