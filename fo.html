@@ -3,111 +3,52 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Front Office - QR Breakfast Voucher - Aston Tanjungpinang</title>
+    <title>FO - Cetak & Reprint Voucher</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
-        body {
-            background-color: #f1f5f9;
-            color: #0f172a;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            padding: 20px;
-        }
-        .fo-container {
-            max-width: 960px;
-            margin: 0 auto;
-        }
-        .panel-card {
-            background: #ffffff;
-            border: 1px solid #cbd5e1;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 18px;
-        }
-        /* Desain Kartu Cetak Thermal 80mm / Kertas QR */
-        .print-area-wrapper {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 14px;
-            justify-content: center;
-        }
-        .voucher-ticket {
-            width: 245px;
-            background: #ffffff;
-            border: 1.5px dashed #334155;
-            padding: 12px 10px;
-            text-align: center;
-            color: #000000;
-            page-break-inside: avoid;
-            break-inside: avoid;
-        }
-        .ticket-hotel {
-            font-size: 13px;
-            font-weight: 800;
-            letter-spacing: 0.4px;
-            line-height: 1.2;
-        }
-        .ticket-subhotel {
-            font-size: 9px;
-            font-weight: 600;
-            letter-spacing: 0.3px;
-            padding-bottom: 6px;
-            margin-bottom: 6px;
-            border-bottom: 1.5px solid #000000;
-        }
-        .ticket-title {
-            font-size: 11px;
-            font-weight: 800;
-            margin-bottom: 2px;
-        }
-        .ticket-eb {
-            font-size: 10.5px;
-            font-weight: 800;
-            margin-bottom: 4px;
-        }
-        .ticket-meta {
-            font-size: 10.5px;
-            line-height: 1.35;
-            margin-bottom: 6px;
-        }
-        .qr-box {
+        .qr-box-wrapper {
             display: inline-block;
             padding: 6px;
-            border: 1px solid #cbd5e1;
-            background: #ffffff;
-            margin: 4px 0 6px 0;
+            background-color: #ffffff !important;
+            border: 1px solid #e5e7eb;
+            margin: 3px auto;
         }
-        .ticket-footer {
-            font-size: 9.5px;
-            color: #1e293b;
+        .qr-box-wrapper canvas {
+            display: none !important;
+        }
+        .qr-box-wrapper img {
+            display: block !important;
+            margin: 0 auto !important;
+            image-rendering: pixelated;
+        }
+        body {
+            background-color: #eef2f5;
+            padding: 20px;
+            font-family: sans-serif;
         }
 
         @media print {
-            body {
-                background: #ffffff !important;
-                padding: 0 !important;
-                margin: 0 !important;
-            }
-            .no-print {
-                display: none !important;
-            }
-            .fo-container {
-                max-width: 100% !important;
+            body * { visibility: hidden; }
+            #printableVoucherArea, #printableVoucherArea * { visibility: visible; }
+            #printableVoucherArea {
+                position: absolute;
+                left: 50%;
+                transform: translateX(-50%);
+                top: 0;
                 width: 100% !important;
+                max-width: 220px !important;
                 margin: 0 !important;
-            }
-            .panel-card {
-                border: none !important;
                 padding: 0 !important;
-                margin: 0 !important;
             }
-            .print-area-wrapper {
-                display: block !important;
+            .no-print { display: none !important; }
+            .qr-box-wrapper {
+                border: none !important;
+                padding: 4px !important;
             }
-            .voucher-ticket {
-                width: 68mm !important;
-                margin: 0 auto 8mm auto !important;
-                border: 1px dashed #000000 !important;
+            .qr-box-wrapper img {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
             }
         }
     </style>
@@ -121,397 +62,456 @@
     }
 </script>
 
-<div class="fo-container">
-    <!-- Header Atas -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
-        <div>
-            <a href="index.html" class="btn btn-sm btn-outline-secondary mb-1">← Kembali ke Menu</a>
-            <h4 class="fw-bold mb-0">Front Office — QR Breakfast Voucher</h4>
-            <div class="text-muted small">Aston Tanjungpinang Hotel & Conference Center</div>
+<div class="container no-print" style="max-width: 500px;">
+    <a href="index.html" class="btn btn-sm btn-outline-secondary mb-3">← Kembali</a>
+
+    <ul class="nav nav-pills nav-justified mb-3" id="foTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-bold" id="create-tab" data-bs-toggle="tab" data-bs-target="#createPane" type="button" role="tab">Buat Voucher Baru</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold" id="reprint-tab" data-bs-toggle="tab" data-bs-target="#reprintPane" type="button" role="tab">Cetak Ulang / Void</button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- TAB 1: BUAT VOUCHER BARU -->
+        <div class="tab-pane fade show active" id="createPane" role="tabpanel">
+            <div class="card shadow-sm border-0 p-4">
+                <h5 class="fw-bold text-primary mb-3">Generate QR Voucher Baru</h5>
+                <form id="createForm" onsubmit="confirmAndCreateVoucher(event)">
+                    <div class="row mb-3">
+                        <div class="col-5">
+                            <label class="form-label fw-bold">Nomor Kamar</label>
+                            <input type="text" id="noKamar" class="form-control" placeholder="Contoh: 105" required>
+                        </div>
+                        <div class="col-7">
+                            <label class="form-label fw-bold">Nomor Reservasi</label>
+                            <input type="text" id="noReservasi" class="form-control" placeholder="Contoh: RSV-20261119" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-bold">Tanggal Check-in</label>
+                            <input type="date" id="tglCheckin" class="form-control" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-bold">Tanggal Check-out</label>
+                            <input type="date" id="tglCheckout" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Jumlah Tamu (Pax Utama)</label>
+                        <select id="paxUtama" class="form-select" onchange="hitungTotalPax()">
+                            <option value="1" data-type="regular">1 Pax (Regular)</option>
+                            <option value="2" data-type="regular" selected>2 Pax (Regular)</option>
+                            <option value="1" data-type="comp_pax">1 Pax Compliment</option>
+                            <option value="2" data-type="comp_pax">2 Pax Compliment</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Tambahan</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebNone" value="none" checked onchange="hitungTotalPax()">
+                            <label class="form-check-label" for="ebNone">Tidak Ada</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid" value="paid" onchange="hitungTotalPax()">
+                            <label class="form-check-label" for="ebPaid">+1 Extra Bed (Paid)</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid2" value="paid_2" onchange="hitungTotalPax()">
+                            <label class="form-check-label" for="ebPaid2">+2 Extra Bed (Paid)</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid3" value="paid_3" onchange="hitungTotalPax()">
+                            <label class="form-check-label" for="ebPaid3">+3 Extra Bed (Paid)</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid4" value="paid_4" onchange="hitungTotalPax()">
+                            <label class="form-check-label" for="ebPaid4">+4 Extra Bed (Paid)</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid6" value="paid_6" onchange="hitungTotalPax()">
+                            <label class="form-check-label" for="ebPaid6">+6 Extra Bed (Paid)</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebComp" value="compliment" onchange="hitungTotalPax()">
+                            <label class="form-check-label" for="ebComp">+1 Compliment</label>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info py-2 small d-flex justify-content-between align-items-center">
+                        <span>Total QR yang akan dicetak:</span>
+                        <strong id="totalPaxDisplay" style="font-size: 14px;">2 QR Code</strong>
+                    </div>
+
+                    <button type="submit" id="btnSubmitCreate" class="btn btn-primary w-100 fw-bold py-2">
+                        Buat & Cetak QR Voucher
+                    </button>
+                </form>
+            </div>
         </div>
-    </div>
 
-    <!-- Form Terbitkan Voucher Baru -->
-    <div class="panel-card no-print">
-        <h6 class="fw-bold text-primary mb-3">Terbitkan QR Voucher Baru</h6>
-        <form id="createVoucherForm" onsubmit="handleCreateVoucher(event)">
-            <div class="row g-3">
-                <div class="col-md-3 col-6">
-                    <label class="form-label small fw-bold">No. Kamar *</label>
-                    <input type="text" id="noKamarInput" class="form-control" placeholder="Contoh: 219" required>
+        <!-- TAB 2: CETAK ULANG / VOID VOUCHER -->
+        <div class="tab-pane fade" id="reprintPane" role="tabpanel">
+            <div class="card shadow-sm border-0 p-4">
+                <h5 class="fw-bold text-secondary mb-3">Cari Voucher Aktif / Void</h5>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Masukkan Nomor Kamar</label>
+                    <input type="text" id="reprintNoKamar" class="form-control" placeholder="Contoh: 105">
                 </div>
-                <div class="col-md-3 col-6">
-                    <label class="form-label small fw-bold">No. Reservasi</label>
-                    <input type="text" id="noReservasiInput" class="form-control" placeholder="Opsional">
-                </div>
-                <div class="col-md-3 col-6">
-                    <label class="form-label small fw-bold">Tanggal Check-in *</label>
-                    <input type="date" id="tglCheckinInput" class="form-control" required>
-                </div>
-                <div class="col-md-3 col-6">
-                    <label class="form-label small fw-bold">Tanggal Check-out *</label>
-                    <input type="date" id="tglCheckoutInput" class="form-control" required>
-                </div>
-                <div class="col-md-4 col-6">
-                    <label class="form-label small fw-bold">Total Pax (Lembar QR) *</label>
-                    <input type="number" id="paxInput" class="form-control" min="1" max="20" value="2" required>
-                </div>
-                <div class="col-md-8 col-6">
-                    <label class="form-label small fw-bold">Kategori / Extra Bed / Compliment</label>
-                    <select id="ebTypeInput" class="form-select">
-                        <option value="none">Regular (Include Room Breakfast)</option>
-                        <option value="paid">+1 Extra Bed (Paid)</option>
-                        <option value="paid_2">+2 Extra Bed (Paid)</option>
-                        <option value="paid_3">+3 Extra Bed (Paid)</option>
-                        <option value="paid_4">+4 Extra Bed (Paid)</option>
-                        <option value="paid_6">+6 Extra Bed (Paid)</option>
-                        <option value="compliment">+1 Compliment Breakfast</option>
-                        <option value="compliment_all">Compliment (Semua Pax Kamar)</option>
-                    </select>
-                </div>
-            </div>
-            <div class="mt-3 d-flex flex-wrap gap-2">
-                <button type="submit" id="btnCreateVoucher" class="btn btn-primary fw-bold px-4">
-                    Buat & Tampilkan QR Voucher
+                <button type="button" onclick="searchActiveVoucher()" id="btnSearchReprint" class="btn btn-dark w-100 fw-bold py-2">
+                    Cari & Cetak Ulang Voucher
                 </button>
-            </div>
-        </form>
-    </div>
 
-    <!-- Panel Cetak Ulang & Void Voucher -->
-    <div class="panel-card no-print">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-4 col-12">
-                <label class="form-label small fw-bold mb-1">Cari Kamar (Cetak Ulang / Void Aktif)</label>
-                <input type="text" id="manageRoomInput" class="form-control form-control-sm" placeholder="Masukkan No. Kamar...">
-            </div>
-            <div class="col-md-4 col-6">
-                <button type="button" id="btnReprint" onclick="handleReprintRoom()" class="btn btn-outline-primary btn-sm w-100 fw-bold">
-                    Cetak Ulang Voucher Aktif
-                </button>
-            </div>
-            <div class="col-md-4 col-6">
-                <button type="button" onclick="openVoidModal()" class="btn btn-outline-danger btn-sm w-100 fw-bold">
-                    Batalkan (VOID) Voucher Kamar
-                </button>
+                <!-- Tombol & Panel Void Supervisor -->
+                <div class="mt-4 pt-3 border-top">
+                    <button type="button" onclick="toggleVoidPanel()" class="btn btn-outline-danger btn-sm w-100 fw-bold">
+                        Batalkan / Void Voucher (Otorisasi Supervisor)
+                    </button>
+
+                    <div id="voidSection" class="mt-2 p-3 border border-danger rounded bg-light" style="display: none;">
+                        <h6 class="text-danger fw-bold mb-2" style="font-size: 13px;">Pembatalan Voucher (Supervisor)</h6>
+                        <p class="text-muted small mb-2">Gunakan fitur ini jika terjadi kesalahan input tanggal check-in/check-out. Pastikan nomor kamar di atas sudah diisi.</p>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold mb-1">Password Supervisor</label>
+                            <input type="password" id="spvPassword" class="form-control form-control-sm" placeholder="Masukkan password supervisor...">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold mb-1">Alasan / Note Pembatalan</label>
+                            <input type="text" id="voidReason" class="form-control form-control-sm" placeholder="Contoh: Salah input tanggal check-out">
+                        </div>
+                        <button type="button" onclick="submitVoidVoucher()" id="btnConfirmVoid" class="btn btn-danger btn-sm w-100 fw-bold">
+                            Konfirmasi Void Voucher
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
-
-    <!-- Area Preview & Cetak Kartu QR Voucher -->
-    <div class="panel-card" id="voucherOutputSection" style="display: none;">
-        <div class="d-flex justify-content-between align-items-center mb-3 no-print">
-            <div>
-                <h6 class="fw-bold mb-0" id="outputSectionTitle">Preview QR Voucher</h6>
-                <div class="small text-muted" id="outputSectionSub">Siap dicetak ke printer thermal / kasir</div>
-            </div>
-            <button type="button" onclick="window.print()" class="btn btn-dark fw-bold px-4">
-                Cetak QR Voucher
-            </button>
-        </div>
-
-        <div id="printArea" class="print-area-wrapper"></div>
     </div>
 </div>
 
-<!-- Modal Void Voucher -->
-<div class="modal fade no-print" id="voidModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <form onsubmit="submitVoidRoom(event)">
-                <div class="modal-header py-2">
-                    <h6 class="modal-title fw-bold text-danger">Batalkan (VOID) Voucher</h6>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold mb-1">No. Kamar Target</label>
-                        <input type="text" id="voidRoomInput" class="form-control form-control-sm" required>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold mb-1">Alasan Pembatalan *</label>
-                        <input type="text" id="voidReasonInput" class="form-control form-control-sm" placeholder="Contoh: Pindah kamar / Salah input" required>
-                    </div>
-                    <div class="mb-1">
-                        <label class="form-label small fw-bold mb-1">Password Supervisor FO *</label>
-                        <input type="password" id="voidPassInput" class="form-control form-control-sm" placeholder="Password SPV FO..." required>
-                    </div>
-                    <div id="voidErrMsg" class="text-danger small fw-bold mt-2" style="display: none;"></div>
-                </div>
-                <div class="modal-footer py-2">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" id="btnConfirmVoid" class="btn btn-danger btn-sm fw-bold">Proses VOID</button>
-                </div>
-            </form>
-        </div>
+<!-- AREA CETAK VOUCHER -->
+<div id="printableVoucherArea" class="mt-4" style="display: none;">
+    <div class="text-center no-print mb-3">
+        <button onclick="window.print()" class="btn btn-success fw-bold px-4 py-2 shadow-sm">
+            Print Sekarang
+        </button>
     </div>
+    <div id="voucherCardsContainer"></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxHKMsSjwmmarxfdHDCGgsptSCF4izi4yj7AwAaePuf9wLbvDIm2DXypldgWhRUNwuV8g/exec";
-    let voidModalInstance = null;
+    const API_URL = "https://script.google.com/macros/s/AKfycbxYFfGCsueJbGVdpo--wU_29Lb3oXUA6UXLLpyJVinm20xWSUQCPhSJ1nz3AFL1K8qbtQ/exec";
+
+    // Peta jumlah Extra Bed Paid agar penambahan jumlah baru cukup ditambah di satu tempat
+    const PAID_EB_COUNT_MAP = {
+        paid: 1,
+        paid_2: 2,
+        paid_3: 3,
+        paid_4: 4,
+        paid_6: 6
+    };
 
     window.onload = function() {
         const today = new Date();
         const tomorrow = new Date(today);
         tomorrow.setDate(tomorrow.getDate() + 1);
 
-        document.getElementById('tglCheckinInput').value = formatLocalDate(today);
-        document.getElementById('tglCheckoutInput').value = formatLocalDate(tomorrow);
+        document.getElementById('tglCheckin').value = today.toISOString().split('T')[0];
+        document.getElementById('tglCheckout').value = tomorrow.toISOString().split('T')[0];
+        hitungTotalPax();
     };
 
-    function formatLocalDate(d) {
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        return `${yyyy}-${mm}-${dd}`;
+    function hitungTotalPax() {
+        const paxSelect = document.getElementById('paxUtama');
+        const selectedOption = paxSelect.options[paxSelect.selectedIndex];
+        const paxUtama = parseInt(selectedOption.value);
+        const paxType = selectedOption.getAttribute('data-type');
+        const ebSelected = document.querySelector('input[name="extraBedOpt"]:checked').value;
+
+        let totalPax = paxUtama;
+        if (PAID_EB_COUNT_MAP[ebSelected]) {
+            totalPax += PAID_EB_COUNT_MAP[ebSelected];
+        } else if (ebSelected === 'compliment') {
+            totalPax += 1;
+        }
+
+        let finalCategory = "none";
+        if (paxType === "comp_pax" && ebSelected === "compliment") {
+            finalCategory = "compliment_all";
+        } else if (paxType === "comp_pax") {
+            finalCategory = "comp_pax";
+        } else if (ebSelected === "compliment") {
+            finalCategory = "compliment";
+        } else if (PAID_EB_COUNT_MAP[ebSelected]) {
+            finalCategory = ebSelected;
+        }
+
+        document.getElementById('totalPaxDisplay').innerText = totalPax + " QR Code";
+        return { totalPax, paxUtama, paxType, ebSelected, finalCategory };
     }
 
-    function handleCreateVoucher(e) {
+    function confirmAndCreateVoucher(e) {
         e.preventDefault();
-        const noKamar = document.getElementById('noKamarInput').value.trim();
-        const noReservasi = document.getElementById('noReservasiInput').value.trim() || "-";
-        const tglCheckin = document.getElementById('tglCheckinInput').value;
-        const tglCheckout = document.getElementById('tglCheckoutInput').value;
-        const pax = parseInt(document.getElementById('paxInput').value || "1", 10);
-        const ebType = document.getElementById('ebTypeInput').value;
 
-        if (!noKamar || !tglCheckin || !tglCheckout) {
-            alert("No. Kamar, Tanggal Check-in, dan Check-out wajib diisi!");
+        const noKamar = document.getElementById('noKamar').value.trim();
+        const noReservasi = document.getElementById('noReservasi').value.trim();
+        const tglCheckin = document.getElementById('tglCheckin').value;
+        const tglCheckout = document.getElementById('tglCheckout').value;
+        const info = hitungTotalPax();
+
+        if (!noKamar || !noReservasi || !tglCheckin || !tglCheckout) {
+            alert("Harap lengkapi Nomor Kamar, Nomor Reservasi, dan Tanggal!");
             return;
         }
+
         if (tglCheckout <= tglCheckin) {
-            alert("Tanggal Check-out harus lebih besar dari Tanggal Check-in!");
+            alert("Tanggal Check-out harus setelah Tanggal Check-in!");
             return;
         }
 
-        const btn = document.getElementById('btnCreateVoucher');
+        const konfirmasi = confirm(
+            `PASTIKAN DATA SUDAH SESUAI BOOKING:\n\n` +
+            `• Kamar : ${noKamar}\n` +
+            `• No. Reservasi : ${noReservasi}\n` +
+            `• Check-in : ${tglCheckin}\n` +
+            `• Check-out : ${tglCheckout}\n` +
+            `• Total QR : ${info.totalPax} Voucher\n\n` +
+            `Klik OK untuk melanjutkan.`
+        );
+        if (!konfirmasi) return;
+
+        const btn = document.getElementById('btnSubmitCreate');
         btn.disabled = true;
         btn.innerText = "Memeriksa kamar...";
 
         const cbCheck = "cbCheckRoom_" + Date.now();
-        window[cbCheck] = function(resCheck) {
+        window[cbCheck] = function(res) {
             delete window[cbCheck];
-            if (resCheck && resCheck.result === "success" && resCheck.hasActive) {
+            if (res && res.hasActive) {
                 const lanjut = confirm(
-                    `Kamar ${noKamar} masih memiliki ${resCheck.activeCount} voucher AKTIF.\n` +
-                    `Tetap buat voucher baru untuk kamar ini?`
+                    `PERINGATAN DUPLIKASI!\n\n` +
+                    `Kamar ${noKamar} saat ini masih memiliki ${res.activeCount} voucher AKTIF.\n` +
+                    `Jika sebelumnya salah input tanggal, sebaiknya VOID voucher lama di tab "Cetak Ulang / Void".\n\n` +
+                    `Tetap buat voucher baru untuk Kamar ${noKamar}?`
                 );
                 if (!lanjut) {
                     btn.disabled = false;
-                    btn.innerText = "Buat & Tampilkan QR Voucher";
+                    btn.innerText = "Buat & Cetak QR Voucher";
                     return;
                 }
             }
-            executeCreateRequest(btn, { noKamar, noReservasi, pax, tglCheckin, tglCheckout, ebType });
+            prosesCreateVoucherKeServer(noKamar, noReservasi, tglCheckin, tglCheckout, info);
         };
 
-        const script = document.createElement('script');
-        script.src = `${API_URL}?action=checkActiveRoom&noKamar=${encodeURIComponent(noKamar)}&callback=${cbCheck}`;
-        script.onerror = function() {
+        const s = document.createElement('script');
+        s.src = `${API_URL}?action=checkActiveRoom&noKamar=${encodeURIComponent(noKamar)}&callback=${cbCheck}`;
+        s.onerror = function() {
             delete window[cbCheck];
-            executeCreateRequest(btn, { noKamar, noReservasi, pax, tglCheckin, tglCheckout, ebType });
+            prosesCreateVoucherKeServer(noKamar, noReservasi, tglCheckin, tglCheckout, info);
         };
-        document.body.appendChild(script);
-        script.onload = () => script.remove();
+        document.body.appendChild(s);
+        s.onload = () => s.remove();
     }
 
-    function executeCreateRequest(btn, payload) {
+    function prosesCreateVoucherKeServer(noKamar, noReservasi, tglCheckin, tglCheckout, info) {
+        const btn = document.getElementById('btnSubmitCreate');
+        btn.disabled = true;
         btn.innerText = "Membuat QR Voucher...";
-        const cbName = "cbCreateVch_" + Date.now();
 
-        window[cbName] = function(res) {
-            delete window[cbName];
+        const cbCreate = "cbCreate_" + Date.now();
+        window[cbCreate] = function(res) {
+            delete window[cbCreate];
             btn.disabled = false;
-            btn.innerText = "Buat & Tampilkan QR Voucher";
+            btn.innerText = "Buat & Cetak QR Voucher";
 
-            if (res && res.result === "success" && Array.isArray(res.vouchers)) {
-                renderVoucherTickets(res.vouchers, `Voucher Kamar ${payload.noKamar} (${res.vouchers.length} Lembar)`);
+            if (res && res.result === "success") {
+                const listVouchers = res.vouchers || res.data || [];
+                renderMultiQR(listVouchers, false);
             } else {
                 alert(res ? res.message : "Gagal membuat voucher.");
             }
         };
 
-        const params = new URLSearchParams({
-            action: "create",
-            noKamar: payload.noKamar,
-            noReservasi: payload.noReservasi,
-            pax: String(payload.pax),
-            tglCheckin: payload.tglCheckin,
-            tglCheckout: payload.tglCheckout,
-            ebType: payload.ebType,
-            callback: cbName
-        });
-
+        const url = `${API_URL}?action=create&noKamar=${encodeURIComponent(noKamar)}&noReservasi=${encodeURIComponent(noReservasi)}&pax=${info.totalPax}&tglCheckin=${tglCheckin}&tglCheckout=${tglCheckout}&ebType=${encodeURIComponent(info.finalCategory)}&callback=${cbCreate}`;
         const script = document.createElement('script');
-        script.src = `${API_URL}?${params.toString()}`;
+        script.src = url;
         script.onerror = function() {
-            delete window[cbName];
+            delete window[cbCreate];
             btn.disabled = false;
-            btn.innerText = "Buat & Tampilkan QR Voucher";
+            btn.innerText = "Buat & Cetak QR Voucher";
             alert("Gagal terhubung ke server!");
         };
         document.body.appendChild(script);
         script.onload = () => script.remove();
     }
 
-    function handleReprintRoom() {
-        const roomNo = document.getElementById('manageRoomInput').value.trim();
-        if (!roomNo) {
-            alert("Masukkan nomor kamar terlebih dahulu!");
+    function searchActiveVoucher() {
+        const noKamar = document.getElementById('reprintNoKamar').value.trim();
+        if (!noKamar) {
+            alert("Masukkan Nomor Kamar terlebih dahulu!");
             return;
         }
 
-        const btn = document.getElementById('btnReprint');
+        const btn = document.getElementById('btnSearchReprint');
         btn.disabled = true;
         btn.innerText = "Mencari...";
 
-        const cbName = "cbReprint_" + Date.now();
-        window[cbName] = function(res) {
-            delete window[cbName];
+        const cbSearch = "cbReprint_" + Date.now();
+        window[cbSearch] = function(res) {
+            delete window[cbSearch];
             btn.disabled = false;
-            btn.innerText = "Cetak Ulang Voucher Aktif";
+            btn.innerText = "Cari & Cetak Ulang Voucher";
 
             if (res && res.result === "success") {
-                const list = res.vouchers || [];
-                if (list.length === 0) {
-                    alert(`Tidak ditemukan voucher AKTIF untuk Kamar ${roomNo}.`);
+                const listVouchers = res.vouchers || res.data || [];
+                if (listVouchers.length === 0) {
+                    alert("Tidak ditemukan voucher AKTIF untuk Kamar " + noKamar);
                     return;
                 }
-                renderVoucherTickets(list, `Cetak Ulang Voucher Aktif — Kamar ${roomNo}`);
+                renderMultiQR(listVouchers, true);
             } else {
-                alert(res ? res.message : "Gagal mengambil data voucher.");
+                alert(res ? res.message : "Voucher tidak ditemukan.");
             }
         };
 
         const script = document.createElement('script');
-        script.src = `${API_URL}?action=reprint&noKamar=${encodeURIComponent(roomNo)}&callback=${cbName}`;
+        script.src = `${API_URL}?action=reprint&noKamar=${encodeURIComponent(noKamar)}&callback=${cbSearch}`;
         script.onerror = function() {
-            delete window[cbName];
+            delete window[cbSearch];
             btn.disabled = false;
-            btn.innerText = "Cetak Ulang Voucher Aktif";
+            btn.innerText = "Cari & Cetak Ulang Voucher";
             alert("Gagal terhubung ke server!");
         };
         document.body.appendChild(script);
         script.onload = () => script.remove();
     }
 
-    function renderVoucherTickets(vouchers, headerTitle) {
-        const section = document.getElementById('voucherOutputSection');
-        const area = document.getElementById('printArea');
-        document.getElementById('outputSectionTitle').innerText = headerTitle;
-
-        area.innerHTML = "";
-        section.style.display = "block";
-
-        const total = vouchers.length;
-
-        vouchers.forEach((v, idx) => {
-            const ebType = (v.ebType || "none").toLowerCase();
-
-            // Tulisan [COMPLIMENT] dihapus dari kertas cetak; kategori tetap tersimpan di sheet untuk report
-            let extraLineHtml = "";
-            if (ebType === "paid") {
-                extraLineHtml = `<div class="ticket-eb">[EXTRA BED PAID]</div>`;
-            }
-
-            const card = document.createElement('div');
-            card.className = "voucher-ticket";
-
-            const qrContainerId = `qr_canvas_${idx}_${Date.now()}`;
-            card.innerHTML = `
-                <div class="ticket-hotel">ASTON TANJUNGPINANG</div>
-                <div class="ticket-subhotel">HOTEL & CONFERENCE CENTER</div>
-                <div class="ticket-title">BREAKFAST VOUCHER (${idx + 1}/${total})</div>
-                ${extraLineHtml}
-                <div class="ticket-meta">
-                    <div class="d-flex justify-content-between px-1">
-                        <span>Kamar: <strong>${v.noKamar}</strong></span>
-                        <span>Pax: <strong>${v.pax || 1} Pax</strong></span>
-                    </div>
-                    <div>Berlaku: <strong>${v.tglCheckin} s/d ${v.tglCheckout}</strong></div>
-                </div>
-                <div class="qr-box">
-                    <div id="${qrContainerId}"></div>
-                </div>
-                <div class="ticket-footer">Tunjukkan ke staf resto (Voucher ${idx + 1})</div>
-            `;
-
-            area.appendChild(card);
-
-            new QRCode(document.getElementById(qrContainerId), {
-                text: v.voucherId,
-                width: 128,
-                height: 128,
-                correctLevel: QRCode.CorrectLevel.M
-            });
-        });
-
-        section.scrollIntoView({ behavior: "smooth" });
+    function toggleVoidPanel() {
+        const panel = document.getElementById('voidSection');
+        panel.style.display = (panel.style.display === 'none' || panel.style.display === '') ? 'block' : 'none';
     }
 
-    function openVoidModal() {
-        const presetRoom = document.getElementById('manageRoomInput').value.trim();
-        document.getElementById('voidRoomInput').value = presetRoom;
-        document.getElementById('voidReasonInput').value = "";
-        document.getElementById('voidPassInput').value = "";
-        document.getElementById('voidErrMsg').style.display = "none";
+    function submitVoidVoucher() {
+        const noKamar = document.getElementById('reprintNoKamar').value.trim();
+        const password = document.getElementById('spvPassword').value.trim();
+        const reason = document.getElementById('voidReason').value.trim();
 
-        if (!voidModalInstance) {
-            voidModalInstance = new bootstrap.Modal(document.getElementById('voidModal'));
+        if (!noKamar) {
+            alert("Masukkan Nomor Kamar pada kolom di atas terlebih dahulu!");
+            return;
         }
-        voidModalInstance.show();
-    }
-
-    function submitVoidRoom(e) {
-        e.preventDefault();
-        const noKamar = document.getElementById('voidRoomInput').value.trim();
-        const reason = document.getElementById('voidReasonInput').value.trim();
-        const password = document.getElementById('voidPassInput').value.trim();
-        if (!noKamar || !reason || !password) return;
+        if (!password || !reason) {
+            alert("Password Supervisor dan Alasan Pembatalan wajib diisi!");
+            return;
+        }
 
         const btn = document.getElementById('btnConfirmVoid');
-        const errBox = document.getElementById('voidErrMsg');
         btn.disabled = true;
-        btn.innerText = "Memproses...";
-        errBox.style.display = "none";
+        btn.innerText = "Memproses Void...";
 
-        const cbName = "cbVoid_" + Date.now();
-        window[cbName] = function(res) {
-            delete window[cbName];
+        const cbVoid = "cbVoid_" + Date.now();
+        window[cbVoid] = function(res) {
+            delete window[cbVoid];
             btn.disabled = false;
-            btn.innerText = "Proses VOID";
+            btn.innerText = "Konfirmasi Void Voucher";
 
             if (res && res.result === "success") {
-                voidModalInstance.hide();
                 alert(res.message);
-                document.getElementById('voucherOutputSection').style.display = "none";
+                document.getElementById('spvPassword').value = "";
+                document.getElementById('voidReason').value = "";
+                document.getElementById('voidSection').style.display = "none";
+                document.getElementById('printableVoucherArea').style.display = "none";
             } else {
-                errBox.innerText = res ? res.message : "Gagal membatalkan voucher.";
-                errBox.style.display = "block";
+                alert(res ? res.message : "Gagal melakukan Void.");
             }
         };
 
-        const params = new URLSearchParams({
-            action: "void",
-            noKamar: noKamar,
-            reason: reason,
-            password: password,
-            callback: cbName
-        });
-
         const script = document.createElement('script');
-        script.src = `${API_URL}?${params.toString()}`;
+        script.src = `${API_URL}?action=void&noKamar=${encodeURIComponent(noKamar)}&password=${encodeURIComponent(password)}&reason=${encodeURIComponent(reason)}&callback=${cbVoid}`;
         script.onerror = function() {
-            delete window[cbName];
+            delete window[cbVoid];
             btn.disabled = false;
-            btn.innerText = "Proses VOID";
-            errBox.innerText = "Gagal terhubung ke server!";
-            errBox.style.display = "block";
+            btn.innerText = "Konfirmasi Void Voucher";
+            alert("Gagal terhubung ke server!");
         };
         document.body.appendChild(script);
         script.onload = () => script.remove();
+    }
+
+    function renderMultiQR(vouchersData, isReprint = false) {
+        const container = document.getElementById('voucherCardsContainer');
+        container.innerHTML = "";
+
+        const totalLembar = vouchersData.length;
+
+        vouchersData.forEach((item, index) => {
+            const nomorUrut = index + 1;
+            const qrDivId = "qrCodeBox_" + index;
+
+            let cleanId = "";
+            if (typeof item === "string") {
+                cleanId = item.trim();
+            } else if (item && typeof item.voucherId === "string") {
+                cleanId = item.voucherId.trim();
+            } else if (item && typeof item.id === "string") {
+                cleanId = item.id.trim();
+            } else if (item && item.voucherId && typeof item.voucherId === "object") {
+                cleanId = (item.voucherId.voucherId || item.voucherId.id || "").toString().trim();
+            }
+
+            let labelKategori = "";
+            if (item.ebType === "paid") {
+                labelKategori = `<div style="font-size: 9.5px; font-weight: bold; margin-top: 1px;">[EXTRA BED - PAID]</div>`;
+            }
+
+            const cIn = new Date(item.tglCheckin + "T00:00:00");
+            cIn.setDate(cIn.getDate() + 1);
+            const startBreakfast = cIn.toISOString().split('T')[0];
+
+            const cardHTML = `
+                <div class="voucher-sheet text-center bg-white mx-auto mb-2" style="max-width: 195px; padding: 6px 8px; border: 1px dashed #999; page-break-after: always; color: #000;">
+                    <div style="font-weight: bold; font-size: 12px; letter-spacing: 0.4px;">ASTON TANJUNGPINANG</div>
+                    <div style="font-size: 8.5px; border-bottom: 1px solid #000; padding-bottom: 2px; margin-bottom: 3px;">HOTEL & CONFERENCE CENTER</div>
+                    <div style="font-weight: bold; font-size: 10.5px;">BREAKFAST VOUCHER (${nomorUrut}/${totalLembar})</div>
+                    ${labelKategori}
+                    <div class="d-flex justify-content-between px-1 mt-1" style="font-size: 10.5px;">
+                        <span>Kamar: <strong>${item.noKamar}</strong></span>
+                        <span>Pax: <strong>1 Pax</strong></span>
+                    </div>
+                    <div style="font-size: 9.5px; margin-bottom: 2px;">
+                        Berlaku: <strong>${startBreakfast} s/d ${item.tglCheckout}</strong>
+                    </div>
+                    
+                    <div class="qr-box-wrapper">
+                        <div id="${qrDivId}"></div>
+                    </div>
+
+                    <div style="font-size: 9px; margin-top: 2px;">
+                        Tunjukkan ke staf resto (Voucher ${nomorUrut})
+                    </div>
+                </div>
+            `;
+
+            container.insertAdjacentHTML('beforeend', cardHTML);
+
+            new QRCode(document.getElementById(qrDivId), {
+                text: cleanId,
+                width: 115,
+                height: 115,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.L
+            });
+        });
+
+        document.getElementById('printableVoucherArea').style.display = 'block';
     }
 </script>
 </body>
