@@ -6,126 +6,112 @@
     <title>Breakfast Reconciliation & Income Audit Report - Aston Tanjungpinang</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
-        :root {
-            --bg-body: #f1f5f9;
-            --card-border: #cbd5e1;
-            --text-main: #0f172a;
-            --text-muted: #64748b;
-        }
         body {
-            background-color: var(--bg-body);
-            color: var(--text-main);
-            padding: 16px 20px;
+            background-color: #eef2f6;
+            color: #1e293b;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 18px 22px;
         }
-        .report-container {
+        .report-wrapper {
             width: 100%;
             max-width: 100%;
-            margin: 0 auto;
         }
-        .report-header {
+        .filter-card {
             background: #ffffff;
-            border: 1px solid var(--card-border);
-            border-radius: 10px;
-            padding: 16px 20px;
-            margin-bottom: 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-bottom: 16px;
+        }
+        /* 7 Kartu KPI Sejajar Full Width */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        @media (max-width: 1200px) {
+            .kpi-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 768px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
         .kpi-card {
             background: #ffffff;
-            border: 1px solid var(--card-border);
-            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
             padding: 12px 14px;
-            height: 100%;
             border-top: 4px solid #64748b;
         }
         .kpi-title {
             font-size: 0.72rem;
-            font-weight: 700;
+            font-weight: 800;
+            color: #475569;
             text-transform: uppercase;
             letter-spacing: 0.3px;
-            color: var(--text-muted);
             margin-bottom: 4px;
         }
         .kpi-value {
-            font-size: 1.55rem;
+            font-size: 1.65rem;
             font-weight: 800;
             line-height: 1.15;
             font-variant-numeric: tabular-nums;
         }
         .kpi-sub {
-            font-size: 0.73rem;
-            color: var(--text-muted);
+            font-size: 0.74rem;
+            color: #64748b;
             margin-top: 4px;
-        }
-        @media (min-width: 1200px) {
-            .row-cols-xl-7 > * {
-                flex: 0 0 auto;
-                width: 14.285714%;
-            }
         }
         .table-card {
             background: #ffffff;
-            border: 1px solid var(--card-border);
-            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
             padding: 16px;
         }
-        .table thead th {
+        .audit-table th {
             background-color: #1e293b;
             color: #ffffff;
-            font-size: 0.8rem;
-            font-weight: 600;
+            font-size: 0.78rem;
             white-space: nowrap;
             vertical-align: middle;
         }
-        .table tbody td {
-            font-size: 0.84rem;
+        .audit-table td {
+            font-size: 0.82rem;
             vertical-align: middle;
         }
-        .badge-status {
-            font-size: 0.73rem;
-            font-weight: 700;
-            padding: 4px 8px;
-            border-radius: 6px;
-        }
-        .print-only-header {
-            display: none;
+        .row-void {
+            background-color: #fee2e2 !important;
         }
 
         @media print {
             body {
-                background-color: #ffffff !important;
+                background: #ffffff !important;
                 padding: 0 !important;
-                font-size: 11pt;
             }
             .no-print {
                 display: none !important;
             }
-            .print-only-header {
-                display: block !important;
-                text-align: center;
-                margin-bottom: 14px;
-                padding-bottom: 10px;
-                border-bottom: 2px solid #000;
+            .filter-card, .table-card {
+                border: none !important;
+                padding: 0 !important;
             }
-            .report-container {
-                max-width: 100% !important;
-                width: 100% !important;
+            .kpi-grid {
+                grid-template-columns: repeat(7, 1fr) !important;
+                gap: 6px !important;
             }
-            .report-header, .kpi-card, .table-card {
-                border: 1px solid #94a3b8 !important;
-                box-shadow: none !important;
-                break-inside: avoid;
+            .kpi-card {
+                padding: 6px 8px !important;
             }
             .kpi-value {
-                font-size: 1.25rem;
+                font-size: 1.15rem !important;
             }
-            .table thead th {
-                background-color: #e2e8f0 !important;
-                color: #000000 !important;
-                border: 1px solid #64748b !important;
-            }
-            .table tbody td {
-                border: 1px solid #cbd5e1 !important;
+            .table-responsive {
+                max-height: none !important;
+                overflow: visible !important;
             }
         }
     </style>
@@ -139,32 +125,26 @@
     }
 </script>
 
-<div class="report-container">
-    <!-- Header Khusus Cetak -->
-    <div class="print-only-header">
-        <h4 class="fw-bold mb-0">BREAKFAST RECONCILIATION & INCOME AUDIT REPORT</h4>
-        <div class="small">Aston Tanjungpinang Hotel & Conference Center</div>
-        <div class="small fw-bold mt-1" id="printPeriodText"></div>
+<div class="report-wrapper">
+    <!-- Header Atas -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <a href="index.html" class="btn btn-sm btn-outline-secondary mb-1 no-print">← Kembali ke Menu</a>
+            <h4 class="fw-bold mb-0">Breakfast Reconciliation & Income Audit Report</h4>
+            <div class="text-muted small">Rekonsiliasi Penerbitan Voucher FO, Validasi Scan Restoran & Audit Extra Bed / Compliment</div>
+        </div>
+        <div class="d-flex gap-2 no-print">
+            <button type="button" onclick="exportReportCsv()" class="btn btn-success btn-sm fw-bold px-3">
+                Export Excel (CSV)
+            </button>
+            <button type="button" onclick="window.print()" class="btn btn-dark btn-sm fw-bold px-3">
+                Print Laporan
+            </button>
+        </div>
     </div>
 
-    <!-- Header & Filter Periode -->
-    <div class="report-header no-print">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div>
-                <a href="index.html" class="btn btn-sm btn-outline-secondary mb-1">← Kembali ke Menu</a>
-                <h4 class="fw-bold mb-0">Breakfast Reconciliation & Income Audit Report</h4>
-                <div class="text-muted small">Rekonsiliasi Penerbitan Voucher FO, Validasi Scan Restoran & Audit Extra Bed / Compliment</div>
-            </div>
-            <div class="d-flex gap-2">
-                <button type="button" onclick="exportToExcelCSV()" class="btn btn-success btn-sm fw-bold px-3">
-                    Export Excel (CSV)
-                </button>
-                <button type="button" onclick="window.print()" class="btn btn-dark btn-sm fw-bold px-3">
-                    Print Laporan
-                </button>
-            </div>
-        </div>
-
+    <!-- Bar Filter Tanggal & Pencarian -->
+    <div class="filter-card no-print">
         <div class="row g-2 align-items-end">
             <div class="col-md-3 col-6">
                 <label class="form-label small fw-bold mb-1">Dari Tanggal Sarapan</label>
@@ -174,91 +154,75 @@
                 <label class="form-label small fw-bold mb-1">Sampai Tanggal Sarapan</label>
                 <input type="date" id="endDateInput" class="form-control form-control-sm">
             </div>
-            <div class="col-md-3 col-6">
-                <button type="button" id="btnFilter" onclick="loadAuditReport(true)" class="btn btn-primary btn-sm w-100 fw-bold">
+            <div class="col-md-3 col-12">
+                <button type="button" id="btnLoadReport" onclick="loadAuditReport()" class="btn btn-primary btn-sm w-100 fw-bold">
                     Tampilkan Laporan
                 </button>
             </div>
-            <div class="col-md-3 col-6">
-                <input type="text" id="searchRoomInput" onkeyup="renderFilteredTable()" class="form-control form-control-sm" placeholder="Cari No. Kamar / ID Voucher...">
+            <div class="col-md-3 col-12">
+                <input type="text" id="searchQueryInput" oninput="renderAuditTable()" class="form-control form-control-sm" placeholder="Cari No. Kamar / ID Voucher...">
             </div>
         </div>
     </div>
 
-    <!-- Ringkasan KPI (7 Kartu Sejajar Penuh + Sub-Rincian Reg | EB | Comp) -->
-    <div class="row g-2 mb-3 row-cols-2 row-cols-md-4 row-cols-xl-7">
-        <div class="col">
-            <div class="kpi-card" style="border-top-color: #475569;">
-                <div class="kpi-title">Total Kamar</div>
-                <div class="kpi-value text-secondary" id="kpiRooms">0</div>
-                <div class="kpi-sub">Kamar aktif sarapan</div>
-            </div>
+    <!-- 7 Kartu KPI -->
+    <div class="kpi-grid">
+        <div class="kpi-card" style="border-top-color: #64748b;">
+            <div class="kpi-title">TOTAL KAMAR</div>
+            <div class="kpi-value text-secondary" id="kpiTotalKamar">0</div>
+            <div class="kpi-sub">Kamar aktif sarapan</div>
         </div>
-        <div class="col">
-            <div class="kpi-card" style="border-top-color: #2563eb;">
-                <div class="kpi-title">Total Terbit</div>
-                <div class="kpi-value text-primary" id="kpiIssued">0</div>
-                <div class="kpi-sub fw-semibold" id="kpiIssuedBreakdown">Reg: 0 | EB: 0 | Comp: 0</div>
-            </div>
+        <div class="kpi-card" style="border-top-color: #2563eb;">
+            <div class="kpi-title">TOTAL TERBIT</div>
+            <div class="kpi-value text-primary" id="kpiTotalTerbit">0</div>
+            <div class="kpi-sub" id="kpiTerbitBreakdown">Reg: 0 | EB: 0 | Comp: 0</div>
         </div>
-        <div class="col">
-            <div class="kpi-card" style="border-top-color: #16a34a;">
-                <div class="kpi-title">Total Terpakai</div>
-                <div class="kpi-value text-success" id="kpiRedeemed">0</div>
-                <div class="kpi-sub">Sudah di-scan resto</div>
-            </div>
+        <div class="kpi-card" style="border-top-color: #16a34a;">
+            <div class="kpi-title">TOTAL TERPAKAI</div>
+            <div class="kpi-value text-success" id="kpiTotalTerpakai">0</div>
+            <div class="kpi-sub">Sudah di-scan resto</div>
         </div>
-        <div class="col">
-            <div class="kpi-card" style="border-top-color: #0ea5e9;">
-                <div class="kpi-title">Belum Scan / Aktif</div>
-                <div class="kpi-value text-info" id="kpiActive">0</div>
-                <div class="kpi-sub" id="kpiReconPctSub">Rekonsiliasi: 0.0%</div>
-            </div>
+        <div class="kpi-card" style="border-top-color: #06b6d4;">
+            <div class="kpi-title">BELUM SCAN / AKTIF</div>
+            <div class="kpi-value text-info" id="kpiBelumScan">0</div>
+            <div class="kpi-sub" id="kpiRekonPersen">Rekonsiliasi: 0.0%</div>
         </div>
-        <div class="col">
-            <div class="kpi-card" style="border-top-color: #dc2626;">
-                <div class="kpi-title">Void / Expired</div>
-                <div class="kpi-value text-danger" id="kpiVoidExpired">0</div>
-                <div class="kpi-sub" id="kpiVoidExpiredSub">Void: 0 | Exp: 0</div>
-            </div>
+        <div class="kpi-card" style="border-top-color: #dc2626;">
+            <div class="kpi-title">VOID / EXPIRED</div>
+            <div class="kpi-value text-danger" id="kpiVoidExpired">0</div>
+            <div class="kpi-sub" id="kpiVoidExpBreakdown">Void: 0 | Exp: 0</div>
         </div>
-        <div class="col">
-            <div class="kpi-card" style="border-top-color: #f59e0b;">
-                <div class="kpi-title">Extra Bed (Paid)</div>
-                <div class="kpi-value text-warning" id="kpiEbPaid">0</div>
-                <div class="kpi-sub">Tagihan / revenue EB</div>
-            </div>
+        <div class="kpi-card" style="border-top-color: #f59e0b;">
+            <div class="kpi-title">EXTRA BED (PAID)</div>
+            <div class="kpi-value text-warning" id="kpiEbPaid">0</div>
+            <div class="kpi-sub">Tagihan / revenue EB</div>
         </div>
-        <div class="col">
-            <div class="kpi-card" style="border-top-color: #8b5cf6;">
-                <div class="kpi-title">Compliment</div>
-                <div class="kpi-value" style="color: #7c3aed;" id="kpiCompliment">0</div>
-                <div class="kpi-sub">Voucher compliment</div>
-            </div>
+        <div class="kpi-card" style="border-top-color: #7c3aed;">
+            <div class="kpi-title">COMPLIMENT</div>
+            <div class="kpi-value" style="color: #7c3aed;" id="kpiCompliment">0</div>
+            <div class="kpi-sub">Voucher compliment</div>
         </div>
     </div>
 
-    <!-- Tabel Detail Rekonsiliasi & Audit -->
+    <!-- Tabel Rincian Audit -->
     <div class="table-card">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <h6 class="fw-bold mb-0">Rincian Audit Voucher & Riwayat Scan</h6>
             <div class="d-flex align-items-center gap-2 no-print">
-                <select id="statusFilterSelect" onchange="renderFilteredTable()" class="form-select form-select-sm" style="width: auto;">
+                <select id="statusFilterSelect" onchange="renderAuditTable()" class="form-select form-select-sm" style="width: 185px;">
                     <option value="ALL">Semua Status</option>
-                    <option value="SCANNED">SUDAH SCAN (Periode Ini)</option>
-                    <option value="UNSCANNED">BELUM SCAN (Periode Ini)</option>
-                    <option value="REDEEMED">REDEEMED</option>
-                    <option value="AKTIF">AKTIF</option>
-                    <option value="VOID">VOID (Dibatalkan)</option>
-                    <option value="EXPIRED">EXPIRED</option>
+                    <option value="REDEEMED">Sudah Scan (REDEEMED)</option>
+                    <option value="AKTIF">Belum Scan (AKTIF)</option>
+                    <option value="VOID">Dibatalkan (VOID)</option>
+                    <option value="EXPIRED">Kedaluwarsa (EXPIRED)</option>
                 </select>
-                <span class="small text-muted" id="rowCountLabel">0 baris</span>
+                <span class="small text-muted fw-semibold" id="rowCountLabel">0 baris</span>
             </div>
         </div>
 
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover table-sm mb-0" id="auditTable">
-                <thead>
+        <div class="table-responsive" style="max-height: 540px;">
+            <table class="table table-sm table-bordered table-hover audit-table mb-0">
+                <thead class="sticky-top">
                     <tr>
                         <th>No</th>
                         <th>ID Voucher</th>
@@ -285,92 +249,67 @@
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxHKMsSjwmmarxfdHDCGgsptSCF4izi4yj7AwAaePuf9wLbvDIm2DXypldgWhRUNwuV8g/exec";
-    let rawReportData = [];
-    const financeReportCache = {};
-    let isFinanceLoading = false;
+    const API_URL = "https://script.google.com/macros/s/AKfycbxYFfGCsueJbGVdpo--wU_29Lb3oXUA6UXLLpyJVinm20xWSUQCPhSJ1nz3AFL1K8qbtQ/exec";
 
-    window.onload = function() {
-        const today = new Date();
-        const yyyy = today.getFullYear();
-        const mm = String(today.getMonth() + 1).padStart(2, '0');
-        const dd = String(today.getDate()).padStart(2, '0');
-        const todayStr = `${yyyy}-${mm}-${dd}`;
+    let rawAuditRows = [];
+    let processedAuditRows = [];
 
-        document.getElementById('startDateInput').value = todayStr;
-        document.getElementById('endDateInput').value = todayStr;
-
-        loadAuditReport(false);
-    };
-
-    function isEligibleForBreakfastPeriod(row, startDate, endDate) {
-        if (!row.tglCheckin || !row.tglCheckout) return true;
-        if (!startDate && !endDate) return true;
-        const s = startDate || endDate;
-        const e = endDate || startDate;
-        return row.tglCheckin < e && s <= row.tglCheckout;
+    function getTodayLocalStr() {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
     }
 
-    function loadAuditReport(forceRefresh = true) {
+    window.onload = function() {
+        const today = getTodayLocalStr();
+        document.getElementById('startDateInput').value = today;
+        document.getElementById('endDateInput').value = today;
+        loadAuditReport();
+    };
+
+    function loadAuditReport() {
         const startDate = document.getElementById('startDateInput').value;
         const endDate = document.getElementById('endDateInput').value;
 
-        if (startDate && endDate && startDate > endDate) {
-            alert("Tanggal 'Dari Tanggal' tidak boleh lebih besar dari 'Sampai Tanggal'!");
+        if (!startDate || !endDate) {
+            alert("Tanggal mulai dan tanggal akhir wajib diisi!");
+            return;
+        }
+        if (endDate < startDate) {
+            alert("Sampai Tanggal tidak boleh lebih kecil dari Dari Tanggal!");
             return;
         }
 
-        const cacheKey = `${startDate || "ALL"}__${endDate || "ALL"}`;
-        if (!forceRefresh && Array.isArray(financeReportCache[cacheKey])) {
-            rawReportData = financeReportCache[cacheKey];
-            updatePrintPeriodLabel(startDate, endDate);
-            calculateKPIs(rawReportData, startDate, endDate);
-            renderFilteredTable();
-            return;
-        }
-
-        if (isFinanceLoading) return;
-        isFinanceLoading = true;
-
-        const btn = document.getElementById('btnFilter');
+        const btn = document.getElementById('btnLoadReport');
         btn.disabled = true;
-        btn.innerText = "Memuat...";
+        btn.innerText = "Memuat Laporan...";
 
         const tbody = document.getElementById('auditTableBody');
-        tbody.innerHTML = `<tr><td colspan="13" class="text-center text-muted py-4">Mengambil data dari server...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" class="text-center text-muted py-4">Mengambil data rekonsiliasi dari server...</td></tr>`;
 
-        const cbName = "cbReport_" + Date.now();
+        const cbName = "cbFinanceRpt_" + Date.now();
         window[cbName] = function(res) {
             delete window[cbName];
-            isFinanceLoading = false;
             btn.disabled = false;
             btn.innerText = "Tampilkan Laporan";
 
             if (res && res.result === "success") {
-                const serverRows = res.data || [];
-                rawReportData = serverRows.filter(r => isEligibleForBreakfastPeriod(r, startDate, endDate));
-                financeReportCache[cacheKey] = rawReportData;
-                updatePrintPeriodLabel(startDate, endDate);
-                calculateKPIs(rawReportData, startDate, endDate);
-                renderFilteredTable();
+                const allData = res.data || [];
+                rawAuditRows = allData.filter(r => r.tglCheckin < endDate && r.tglCheckout >= startDate);
+                computeDailyAuditMetrics(startDate, endDate);
             } else {
                 tbody.innerHTML = `<tr><td colspan="13" class="text-center text-danger py-4">${res ? res.message : "Gagal memuat laporan."}</td></tr>`;
             }
         };
 
-        const params = new URLSearchParams({
-            action: "report",
-            startDate: startDate || "",
-            endDate: endDate || "",
-            callback: cbName
-        });
-
         const script = document.createElement('script');
-        script.src = `${API_URL}?${params.toString()}`;
+        script.src = `${API_URL}?action=report&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&callback=${cbName}`;
         script.onerror = function() {
             delete window[cbName];
-            isFinanceLoading = false;
             btn.disabled = false;
             btn.innerText = "Tampilkan Laporan";
             tbody.innerHTML = `<tr><td colspan="13" class="text-center text-danger py-4">Gagal terhubung ke server!</td></tr>`;
@@ -379,154 +318,167 @@
         script.onload = () => script.remove();
     }
 
-    function updatePrintPeriodLabel(startDate, endDate) {
-        const label = document.getElementById('printPeriodText');
-        if (startDate && endDate) {
-            label.innerText = startDate === endDate
-                ? `Tanggal Sarapan: ${startDate}`
-                : `Periode Sarapan: ${startDate} s/d ${endDate}`;
-        } else {
-            label.innerText = "Semua Periode";
+    /**
+     * Evaluasi status voucher KHUSUS untuk tanggal laporan yang dipilih:
+     * - Jika VOID -> VOID
+     * - Jika benar-benar sudah di-scan pada rentang tanggal laporan (scanCount > 0) -> REDEEMED
+     * - Jika scanCount === 0 (tidak pernah di-scan pada tanggal tersebut):
+     *   - Bila tanggal laporan / hari ini sudah melewati tglCheckout (atau == tglCheckout & jam >= 12) -> EXPIRED
+     *   - Selain itu -> AKTIF (tidak pernah dipaksa REDEEMED saat scanCount === 0)
+     */
+    function resolveEffectiveDateStatus(row, endDate) {
+        const dbStatus = (row.status || "AKTIF").toUpperCase();
+        if (dbStatus === "VOID") return "VOID";
+
+        const scanCount = parseInt(row.totalScan || "0", 10);
+        if (scanCount > 0) {
+            return "REDEEMED";
         }
+
+        const now = new Date();
+        const todayStr = getTodayLocalStr();
+        const currentHour = now.getHours();
+
+        if (
+            endDate > row.tglCheckout ||
+            todayStr > row.tglCheckout ||
+            (todayStr === row.tglCheckout && currentHour >= 12)
+        ) {
+            return "EXPIRED";
+        }
+
+        return "AKTIF";
     }
 
-    function calculateKPIs(data, startDate, endDate) {
-        const uniqueRooms = new Set();
-        const isSingleDay = Boolean(startDate && endDate && startDate === endDate);
-        let totalIssued = 0;
-        let totalRedeemed = 0;
-        let totalActive = 0;
+    function computeDailyAuditMetrics(startDate, endDate) {
+        const uniqueActiveRooms = new Set();
+
+        let totalTerbit = 0;
+        let countReg = 0;
+        let countEb = 0;
+        let countComp = 0;
+
+        let totalTerpakai = 0;
+        let totalBelumScan = 0;
         let totalVoid = 0;
         let totalExpired = 0;
-        let totalRegular = 0;
-        let totalEbPaid = 0;
-        let totalCompliment = 0;
 
-        data.forEach(row => {
-            const pax = parseInt(row.pax || "1", 10);
-            const status = (row.status || "").toUpperCase();
+        processedAuditRows = rawAuditRows.map(row => {
+            const effectiveStatus = resolveEffectiveDateStatus(row, endDate);
+            const paxNum = parseInt(row.pax || "1", 10);
+            const scanNum = parseInt(row.totalScan || "0", 10);
             const ebType = (row.ebType || "none").toLowerCase();
-            const scanCount = parseInt(row.totalScan || "0", 10);
 
-            if (status === "VOID") {
-                totalVoid += pax;
-                return;
-            }
-
-            if (row.noKamar) {
-                uniqueRooms.add(row.noKamar);
-            }
-
-            totalIssued += pax;
-
-            if (status === "EXPIRED") {
-                totalExpired += pax;
-            }
-
-            if (scanCount > 0) {
-                totalRedeemed += isSingleDay ? Math.min(pax, scanCount) : scanCount;
+            if (effectiveStatus === "VOID") {
+                totalVoid++;
+            } else if (effectiveStatus === "EXPIRED" && scanNum === 0) {
+                totalExpired++;
             } else {
-                totalActive += pax;
+                if (row.noKamar) uniqueActiveRooms.add(row.noKamar);
+                totalTerbit++;
+
+                if (ebType === "paid") {
+                    countEb++;
+                } else if (ebType === "compliment" || ebType === "comp_pax" || ebType === "compliment_all") {
+                    countComp++;
+                } else {
+                    countReg++;
+                }
+
+                if (effectiveStatus === "REDEEMED" && scanNum > 0) {
+                    totalTerpakai += Math.min(paxNum, scanNum);
+                } else {
+                    totalBelumScan += paxNum;
+                }
             }
 
-            if (ebType === "paid") {
-                totalEbPaid += pax;
-            } else if (ebType === "compliment" || ebType === "comp_pax" || ebType === "compliment_all") {
-                totalCompliment += pax;
-            } else {
-                totalRegular += pax;
-            }
+            return {
+                ...row,
+                effectiveStatus
+            };
         });
 
-        const reconPct = totalIssued > 0 ? ((totalRedeemed / totalIssued) * 100).toFixed(1) : "0.0";
+        document.getElementById('kpiTotalKamar').innerText = uniqueActiveRooms.size;
+        document.getElementById('kpiTotalTerbit').innerText = totalTerbit;
+        document.getElementById('kpiTerbitBreakdown').innerText = `Reg: ${countReg} | EB: ${countEb} | Comp: ${countComp}`;
 
-        document.getElementById('kpiRooms').innerText = uniqueRooms.size;
-        document.getElementById('kpiIssued').innerText = totalIssued;
-        document.getElementById('kpiIssuedBreakdown').innerText = `Reg: ${totalRegular} | EB: ${totalEbPaid} | Comp: ${totalCompliment}`;
-        document.getElementById('kpiRedeemed').innerText = totalRedeemed;
-        document.getElementById('kpiActive').innerText = totalActive;
-        document.getElementById('kpiReconPctSub').innerText = `Rekonsiliasi: ${reconPct}%`;
+        document.getElementById('kpiTotalTerpakai').innerText = totalTerpakai;
+        document.getElementById('kpiBelumScan').innerText = totalBelumScan;
+
+        const rekonPersen = totalTerbit > 0 ? ((totalTerpakai / totalTerbit) * 100).toFixed(1) : "0.0";
+        document.getElementById('kpiRekonPersen').innerText = `Rekonsiliasi: ${rekonPersen}%`;
+
         document.getElementById('kpiVoidExpired').innerText = totalVoid + totalExpired;
-        document.getElementById('kpiVoidExpiredSub').innerText = `Void: ${totalVoid} | Exp: ${totalExpired}`;
-        document.getElementById('kpiEbPaid').innerText = totalEbPaid;
-        document.getElementById('kpiCompliment').innerText = totalCompliment;
+        document.getElementById('kpiVoidExpBreakdown').innerText = `Void: ${totalVoid} | Exp: ${totalExpired}`;
+
+        document.getElementById('kpiEbPaid').innerText = countEb;
+        document.getElementById('kpiCompliment').innerText = countComp;
+
+        renderAuditTable();
     }
 
-    function getFilteredRows() {
-        const keyword = (document.getElementById('searchRoomInput').value || "").trim().toLowerCase();
+    function renderAuditTable() {
         const statusFilter = document.getElementById('statusFilterSelect').value;
+        const keyword = document.getElementById('searchQueryInput').value.trim().toLowerCase();
+        const tbody = document.getElementById('auditTableBody');
 
-        return rawReportData.filter(row => {
-            const rowStatus = (row.status || "").toUpperCase();
-            const scanCount = parseInt(row.totalScan || "0", 10);
-
-            if (statusFilter === "SCANNED") {
-                if (rowStatus === "VOID" || scanCount === 0) return false;
-            } else if (statusFilter === "UNSCANNED") {
-                if (rowStatus === "VOID" || scanCount > 0) return false;
-            } else if (statusFilter !== "ALL" && rowStatus !== statusFilter) {
+        const filtered = processedAuditRows.filter(row => {
+            if (statusFilter !== "ALL" && row.effectiveStatus !== statusFilter) {
                 return false;
             }
-
-            if (!keyword) return true;
-
-            const vId = (row.voucherId || "").toLowerCase();
-            const kamar = (row.noKamar || "").toLowerCase();
-            const noRes = (row.noReservasi || "").toLowerCase();
-            const note = (row.note || "").toLowerCase();
-            const staff = (row.staffScan || "").toLowerCase();
-            return vId.includes(keyword) || kamar.includes(keyword) || noRes.includes(keyword) || note.includes(keyword) || staff.includes(keyword);
+            if (keyword) {
+                const kamarMatch = (row.noKamar || "").toLowerCase().includes(keyword);
+                const idMatch = (row.voucherId || "").toLowerCase().includes(keyword);
+                const resMatch = (row.noReservasi || "").toLowerCase().includes(keyword);
+                return kamarMatch || idMatch || resMatch;
+            }
+            return true;
         });
-    }
 
-    function renderFilteredTable() {
-        const rows = getFilteredRows();
-        const tbody = document.getElementById('auditTableBody');
-        document.getElementById('rowCountLabel').innerText = `${rows.length} baris`;
+        document.getElementById('rowCountLabel').innerText = `${filtered.length} baris`;
 
-        if (rows.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="13" class="text-center text-muted py-4">Tidak ada data sesuai filter.</td></tr>`;
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="13" class="text-center text-muted py-4">Tidak ada data voucher untuk filter yang dipilih.</td></tr>`;
             return;
         }
 
         let html = "";
-        rows.forEach((row, index) => {
-            const status = (row.status || "AKTIF").toUpperCase();
+        filtered.forEach((row, idx) => {
             const ebType = (row.ebType || "none").toLowerCase();
-
-            let ebBadge = `<span class="badge bg-secondary">Regular</span>`;
+            let katBadge = `<span class="badge bg-secondary">Regular</span>`;
             if (ebType === "paid") {
-                ebBadge = `<span class="badge bg-warning text-dark">EB Paid</span>`;
+                katBadge = `<span class="badge bg-warning text-dark">EB Paid</span>`;
             } else if (ebType === "compliment" || ebType === "comp_pax" || ebType === "compliment_all") {
-                ebBadge = `<span class="badge bg-info text-dark">Compliment</span>`;
+                katBadge = `<span class="badge bg-info text-dark">Compliment</span>`;
             }
 
-            let statusBadge = `<span class="badge bg-primary badge-status">AKTIF</span>`;
-            if (status === "REDEEMED") {
-                statusBadge = `<span class="badge bg-success badge-status">REDEEMED</span>`;
-            } else if (status === "VOID") {
-                statusBadge = `<span class="badge bg-danger badge-status">VOID</span>`;
-            } else if (status === "EXPIRED") {
-                statusBadge = `<span class="badge bg-secondary badge-status">EXPIRED</span>`;
+            let statusBadge = `<span class="badge bg-primary">AKTIF</span>`;
+            if (row.effectiveStatus === "REDEEMED") {
+                statusBadge = `<span class="badge bg-success">REDEEMED</span>`;
+            } else if (row.effectiveStatus === "VOID") {
+                statusBadge = `<span class="badge bg-danger">VOID</span>`;
+            } else if (row.effectiveStatus === "EXPIRED") {
+                statusBadge = `<span class="badge bg-secondary">EXPIRED</span>`;
             }
 
-            const rowHighlight = status === "VOID" ? "table-danger" : "";
+            const isVoid = row.effectiveStatus === "VOID";
+            const scanNum = parseInt(row.totalScan || "0", 10);
 
             html += `
-                <tr class="${rowHighlight}">
-                    <td>${index + 1}</td>
-                    <td class="fw-semibold">${row.voucherId || "-"}</td>
-                    <td class="fw-bold">${row.noKamar || "-"}</td>
-                    <td>${row.noReservasi || "-"}</td>
+                <tr class="${isVoid ? 'row-void' : ''}">
+                    <td>${idx + 1}</td>
+                    <td class="text-muted small">${row.voucherId}</td>
+                    <td class="fw-bold">${row.noKamar}</td>
+                    <td>${row.noReservasi || '-'}</td>
                     <td>${row.pax || 1}</td>
-                    <td>${row.tglCheckin || "-"}</td>
-                    <td>${row.tglCheckout || "-"}</td>
-                    <td>${ebBadge}</td>
+                    <td class="small">${row.tglCheckin}</td>
+                    <td class="small">${row.tglCheckout}</td>
+                    <td>${katBadge}</td>
                     <td>${statusBadge}</td>
-                    <td class="text-center fw-bold">${row.totalScan || 0}</td>
-                    <td>${row.staffScan || "-"}</td>
-                    <td class="small">${row.historyScan || "-"}</td>
-                    <td class="small">${row.note || "-"}</td>
+                    <td class="fw-bold">${scanNum}</td>
+                    <td class="small">${row.staffScan || '-'}</td>
+                    <td class="small text-muted">${row.historyScan || '-'}</td>
+                    <td class="small text-danger">${row.note || '-'}</td>
                 </tr>
             `;
         });
@@ -534,51 +486,52 @@
         tbody.innerHTML = html;
     }
 
-    function exportToExcelCSV() {
-        const rows = getFilteredRows();
-        if (rows.length === 0) {
+    function exportReportCsv() {
+        if (processedAuditRows.length === 0) {
             alert("Tidak ada data untuk di-export!");
             return;
         }
 
+        const startDate = document.getElementById('startDateInput').value;
+        const endDate = document.getElementById('endDateInput').value;
+
         const headers = [
-            "No", "ID Voucher", "No. Kamar", "No. Reservasi", "Pax",
-            "Check-in", "Check-out", "Kategori / EB", "Status",
-            "Jumlah Scan", "Petugas Scan", "Riwayat Waktu Scan", "Catatan / Void"
+            "No", "ID Voucher", "No Kamar", "No Reservasi", "Pax",
+            "Check-in", "Check-out", "Kategori", "Status Tanggal Laporan",
+            "Jumlah Scan", "Petugas Scan", "Riwayat Waktu Scan", "Catatan"
         ];
 
-        const csvLines = [headers.map(h => `"${h}"`).join(",")];
+        const lines = [headers.join(",")];
 
-        rows.forEach((row, idx) => {
-            const line = [
+        processedAuditRows.forEach((r, idx) => {
+            const cols = [
                 idx + 1,
-                row.voucherId || "",
-                row.noKamar || "",
-                row.noReservasi || "-",
-                row.pax || 1,
-                row.tglCheckin || "",
-                row.tglCheckout || "",
-                row.ebType || "none",
-                row.status || "",
-                row.totalScan || 0,
-                row.staffScan || "",
-                row.historyScan || "",
-                row.note || ""
-            ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(",");
-
-            csvLines.push(line);
+                `"${(r.voucherId || "").replace(/"/g, '""')}"`,
+                `"${(r.noKamar || "").replace(/"/g, '""')}"`,
+                `"${(r.noReservasi || "-").replace(/"/g, '""')}"`,
+                r.pax || 1,
+                `"${r.tglCheckin || ""}"`,
+                `"${r.tglCheckout || ""}"`,
+                `"${(r.ebType || "none").replace(/"/g, '""')}"`,
+                `"${r.effectiveStatus}"`,
+                parseInt(r.totalScan || "0", 10),
+                `"${(r.staffScan || "-").replace(/"/g, '""')}"`,
+                `"${(r.historyScan || "-").replace(/"/g, '""')}"`,
+                `"${(r.note || "-").replace(/"/g, '""')}"`
+            ];
+            lines.push(cols.join(","));
         });
 
-        const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const csvContent = "\uFEFF" + lines.join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        const sDate = document.getElementById('startDateInput').value || "all";
-        const eDate = document.getElementById('endDateInput').value || "all";
-        a.href = url;
-        a.download = `Breakfast_Audit_${sDate}_to_${eDate}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `Breakfast_Audit_${startDate}_sd_${endDate}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
         URL.revokeObjectURL(url);
     }
 </script>
