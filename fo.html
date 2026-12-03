@@ -35,6 +35,23 @@
             font-size: 0.8rem;
             vertical-align: middle;
         }
+        .fo-stat-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 12px;
+        }
+        .fo-stat-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+        .fo-stat-val {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
 
         @media print {
             body * { visibility: hidden; }
@@ -215,6 +232,34 @@
                     <span class="badge bg-secondary" id="foHistoryCount">0 data</span>
                 </div>
 
+                <!-- Ringkasan Total Kamar & Rincian Baris -->
+                <div class="row g-2 mb-3">
+                    <div class="col-6 col-md-3">
+                        <div class="fo-stat-box">
+                            <div class="fo-stat-label">Total Kamar (Aktif)</div>
+                            <div class="fo-stat-val text-primary" id="foStatTotalKamar">0</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="fo-stat-box">
+                            <div class="fo-stat-label">QR Non-VOID</div>
+                            <div class="fo-stat-val text-success" id="foStatNonVoid">0</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="fo-stat-box">
+                            <div class="fo-stat-label">QR VOID</div>
+                            <div class="fo-stat-val text-danger" id="foStatVoid">0</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="fo-stat-box">
+                            <div class="fo-stat-label">Total Baris Tampil</div>
+                            <div class="fo-stat-val" id="foStatTotalBaris">0</div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="row g-2 mb-3">
                     <div class="col-md-3 col-6">
                         <label class="form-label small fw-bold mb-1">Dari Tanggal</label>
@@ -274,7 +319,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxHKMsSjwmmarxfdHDCGgsptSCF4izi4yj7AwAaePuf9wLbvDIm2DXypldgWhRUNwuV8g/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxYFfGCsueJbGVdpo--wU_29Lb3oXUA6UXLLpyJVinm20xWSUQCPhSJ1nz3AFL1K8qbtQ/exec";
 
     // Peta jumlah Extra Bed Paid agar penambahan jumlah baru cukup ditambah di satu tempat
     const PAID_EB_COUNT_MAP = {
@@ -580,7 +625,25 @@
             return kamarMatch || idMatch || rsvMatch;
         });
 
+        const uniqueActiveRooms = new Set();
+        let nonVoidCount = 0;
+        let voidCount = 0;
+
+        filtered.forEach(r => {
+            const st = (r.status || "AKTIF").toUpperCase();
+            if (st === "VOID") {
+                voidCount++;
+            } else {
+                nonVoidCount++;
+                if (r.noKamar) uniqueActiveRooms.add(r.noKamar);
+            }
+        });
+
         document.getElementById('foHistoryCount').innerText = `${filtered.length} data`;
+        document.getElementById('foStatTotalKamar').innerText = uniqueActiveRooms.size;
+        document.getElementById('foStatNonVoid').innerText = nonVoidCount;
+        document.getElementById('foStatVoid').innerText = voidCount;
+        document.getElementById('foStatTotalBaris').innerText = filtered.length;
 
         if (filtered.length === 0) {
             tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">Tidak ada histori QR yang cocok.</td></tr>`;
