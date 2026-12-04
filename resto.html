@@ -256,6 +256,9 @@
                     <h2 class="fw-bold mb-2" id="resultTitle">MEMPROSES...</h2>
                     <div id="resultMessage" class="fs-5 mb-3" style="white-space: pre-line;">Memeriksa validitas voucher...</div>
                     <div id="resultDetail" class="small mb-3"></div>
+                    <button type="button" id="btnCancelLoading" onclick="cancelActiveScan()" class="btn btn-dark fw-bold px-3 py-2 w-100 mb-2" style="display: none;">
+                        Batalkan / Scan Ulang
+                    </button>
                     <button type="button" id="btnScanAgain" onclick="resumeScanner()" class="btn btn-light fw-bold px-4 py-2 w-100 shadow-sm" style="display: none;">
                         ↻ Scan Voucher Lain
                     </button>
@@ -383,13 +386,15 @@
     let isResumingCamera = false;
     let lastScannedCode = "";
     let lastScannedAt = 0;
-    const SAME_QR_COOLDOWN_MS = 4000; // Cooldown 4 detik khusus kode QR yang sama persis
+    const SAME_QR_COOLDOWN_MS = 2200;
+
+    let activeScanToken = 0;
+    let activeScanAbortFn = null;
 
     let dailyRowsCache = [];
     const reconcileCacheByDate = {};
     let isReconLoading = false;
 
-    // Ambil sesi tersimpan permanen di perangkat (localStorage)
     let currentStaffName = localStorage.getItem('resto_saved_staff_name') || "";
     let currentStaffPin = localStorage.getItem('resto_saved_staff_pin') || "";
 
@@ -401,68 +406,62 @@
         return `${yyyy}-${mm}-${dd}`;
     }
 
-    // Helper JSONP dengan timeout & retry otomatis singkat agar gangguan jaringan sesaat tidak langsung error
-    function callJsonpWithRetry(baseUrl, paramsObj, onDone, timeoutMs = 9000, maxRetries = 1) {
-        let attempt = 0;
+    function callJsonpRequest(baseUrl, paramsObj, onDone, timeoutMs = 11000, onAbortRegister = null) {
+        let abortedByUser = false;
+        const cbName = "cbJsonp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+        let finished = false;
+        let scriptEl = null;
 
-        function executeAttempt() {
-            attempt++;
-            const cbName = "cbJsonp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-            let finished = false;
-            let scriptEl = null;
+        const cleanup = () => {
+            if (window[cbName]) {
+                try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+            }
+            if (scriptEl && scriptEl.parentNode) {
+                scriptEl.parentNode.removeChild(scriptEl);
+            }
+        };
 
-            const cleanup = () => {
-                if (window[cbName]) {
-                    try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-                }
-                if (scriptEl && scriptEl.parentNode) {
-                    scriptEl.parentNode.removeChild(scriptEl);
-                }
-            };
+        const timer = setTimeout(() => {
+            if (finished || abortedByUser) return;
+            finished = true;
+            cleanup();
+            onDone(null, true);
+        }, timeoutMs);
 
-            const timer = setTimeout(() => {
-                if (finished) return;
-                finished = true;
-                cleanup();
-                if (attempt <= maxRetries) {
-                    setTimeout(executeAttempt, 350);
-                } else {
-                    onDone(null, true);
-                }
-            }, timeoutMs);
-
-            window[cbName] = function(res) {
-                if (finished) return;
+        if (typeof onAbortRegister === "function") {
+            onAbortRegister(() => {
+                abortedByUser = true;
                 finished = true;
                 clearTimeout(timer);
                 cleanup();
-                onDone(res, false);
-            };
-
-            const queryParts = Object.keys(paramsObj).map(
-                k => `${encodeURIComponent(k)}=${encodeURIComponent(paramsObj[k])}`
-            );
-            queryParts.push(`callback=${encodeURIComponent(cbName)}`);
-            queryParts.push(`_t=${Date.now()}`);
-
-            const sep = baseUrl.indexOf("?") === -1 ? "?" : "&";
-            scriptEl = document.createElement('script');
-            scriptEl.src = `${baseUrl}${sep}${queryParts.join("&")}`;
-            scriptEl.onerror = function() {
-                if (finished) return;
-                finished = true;
-                clearTimeout(timer);
-                cleanup();
-                if (attempt <= maxRetries) {
-                    setTimeout(executeAttempt, 400);
-                } else {
-                    onDone(null, true);
-                }
-            };
-            document.body.appendChild(scriptEl);
+            });
         }
 
-        executeAttempt();
+        window[cbName] = function(res) {
+            if (finished || abortedByUser) return;
+            finished = true;
+            clearTimeout(timer);
+            cleanup();
+            onDone(res, false);
+        };
+
+        const queryParts = Object.keys(paramsObj).map(
+            k => `${encodeURIComponent(k)}=${encodeURIComponent(paramsObj[k])}`
+        );
+        queryParts.push(`callback=${encodeURIComponent(cbName)}`);
+        queryParts.push(`_t=${Date.now()}`);
+
+        const sep = baseUrl.indexOf("?") === -1 ? "?" : "&";
+        scriptEl = document.createElement('script');
+        scriptEl.src = `${baseUrl}${sep}${queryParts.join("&")}`;
+        scriptEl.onerror = function() {
+            if (finished || abortedByUser) return;
+            finished = true;
+            clearTimeout(timer);
+            cleanup();
+            onDone(null, true);
+        };
+        document.body.appendChild(scriptEl);
     }
 
     window.onload = function() {
@@ -476,9 +475,6 @@
         }
     };
 
-    // =========================================================================
-    // LOGIKA AUTO-SAVE PIN PER STAF (LOCALSTORAGE)
-    // =========================================================================
     function clearSavedStaffSession() {
         localStorage.removeItem('resto_saved_staff_name');
         localStorage.removeItem('resto_saved_staff_pin');
@@ -487,11 +483,6 @@
     }
 
     function showPinLock(customWarningMsg) {
-        if (html5QrCode && html5QrCode.isScanning) {
-            try {
-                html5QrCode.pause(true);
-            } catch (e) {}
-        }
         const errBox = document.getElementById('pinErrorMsg');
         if (customWarningMsg) {
             errBox.innerText = customWarningMsg;
@@ -520,7 +511,7 @@
         btn.innerText = "Memeriksa & Menyimpan PIN...";
         errBox.style.display = "none";
 
-        callJsonpWithRetry(
+        callJsonpRequest(
             API_URL,
             { action: "verifyStaff", pin: pin },
             function(res, isNetErr) {
@@ -539,12 +530,6 @@
 
                     if (!html5QrCode) {
                         startCameraScanner();
-                    } else {
-                        try {
-                            html5QrCode.resume();
-                        } catch (err) {
-                            startCameraScanner();
-                        }
                     }
                 } else if (isNetErr) {
                     errBox.innerText = "Gagal terhubung ke server!";
@@ -556,22 +541,18 @@
                     document.getElementById('staffPinInput').focus();
                 }
             },
-            8000,
-            1
+            10000
         );
     }
 
-    // =========================================================================
-    // LOGIKA KAMERA & VALIDASI SCAN VOUCHER (ANTI DOUBLE-SCAN + COOLDOWN QR SAMA)
-    // =========================================================================
     function startCameraScanner() {
         if (!html5QrCode) {
             html5QrCode = new Html5Qrcode("reader");
         }
 
         const config = {
-            fps: 24,
-            qrbox: { width: 270, height: 270 },
+            fps: 15,
+            qrbox: { width: 260, height: 260 },
             aspectRatio: 1.0,
             experimentalFeatures: {
                 useBarCodeDetectorIfSupported: true
@@ -599,8 +580,6 @@
         const cleanCode = decodedText ? decodedText.toString().trim() : "";
         if (!cleanCode) return;
 
-        // Cooldown khusus kode QR yang sama persis agar tidak terpindai ulang tidak sengaja;
-        // QR berbeda (misal voucher ke-2 dalam 1 kamar) tetap langsung diproses tanpa jeda.
         const nowMs = Date.now();
         if (cleanCode === lastScannedCode && (nowMs - lastScannedAt) < SAME_QR_COOLDOWN_MS) {
             return;
@@ -609,15 +588,10 @@
         isScanningLocked = true;
         lastScannedCode = cleanCode;
         lastScannedAt = nowMs;
+        const myToken = ++activeScanToken;
 
         if (navigator.vibrate) {
-            navigator.vibrate(100);
-        }
-
-        if (html5QrCode && html5QrCode.isScanning) {
-            try {
-                html5QrCode.pause(true);
-            } catch (e) {}
+            navigator.vibrate(80);
         }
 
         const backdrop = document.getElementById('scanOverlayBackdrop');
@@ -626,6 +600,7 @@
         const msg = document.getElementById('resultMessage');
         const detail = document.getElementById('resultDetail');
         const btnAgain = document.getElementById('btnScanAgain');
+        const btnCancel = document.getElementById('btnCancelLoading');
 
         box.className = "scan-result-box result-loading";
         backdrop.style.display = "flex";
@@ -634,10 +609,12 @@
         detail.innerText = cleanCode;
         btnAgain.style.display = "none";
         btnAgain.disabled = false;
+        btnCancel.style.display = "block";
+        btnCancel.disabled = false;
 
         const todayStr = getTodayLocalStr();
 
-        callJsonpWithRetry(
+        callJsonpRequest(
             API_URL,
             {
                 action: "scan",
@@ -646,6 +623,9 @@
                 staffName: currentStaffName
             },
             function(res, isNetErr) {
+                if (myToken !== activeScanToken) return;
+                activeScanAbortFn = null;
+                btnCancel.style.display = "none";
                 btnAgain.style.display = "block";
                 btnAgain.disabled = false;
 
@@ -660,7 +640,7 @@
                     delete reconcileCacheByDate[todayStr];
 
                     box.className = "scan-result-box result-valid";
-                    title.innerText = "VALID — SILAKAN MASUK";
+                    title.innerText = "VALID \u2014 SILAKAN MASUK";
                     msg.innerHTML = `Kamar <strong>${d.noKamar || '-'}</strong> (${d.pax || 1} Pax)`;
                     detail.innerHTML = `Kategori: <strong>${katText}</strong><br>Petugas: <strong>${d.staffName || currentStaffName}</strong> • ${d.scanTime || ''}`;
                 } else if (isNetErr) {
@@ -675,55 +655,51 @@
                     detail.innerText = `Kode: ${cleanCode}`;
                 }
             },
-            9000,
-            1
+            11000,
+            (abortFn) => {
+                activeScanAbortFn = abortFn;
+            }
         );
+    }
+
+    function cancelActiveScan() {
+        activeScanToken++;
+        if (typeof activeScanAbortFn === "function") {
+            activeScanAbortFn();
+            activeScanAbortFn = null;
+        }
+        resumeScanner();
     }
 
     function resumeScanner() {
         if (isResumingCamera) return;
         isResumingCamera = true;
+        activeScanToken++;
 
         const btnAgain = document.getElementById('btnScanAgain');
+        const btnCancel = document.getElementById('btnCancelLoading');
         btnAgain.disabled = true;
+        btnCancel.disabled = true;
 
         document.getElementById('scanOverlayBackdrop').style.display = "none";
-        lastScannedAt = Date.now(); // Reset timer cooldown QR terakhir saat kamera dibuka kembali
+        lastScannedAt = Date.now();
         isScanningLocked = false;
-
-        if (html5QrCode) {
-            try {
-                html5QrCode.resume();
-            } catch (e) {
-                startCameraScanner();
-            }
-        }
 
         setTimeout(() => {
             isResumingCamera = false;
-        }, 250);
+        }, 120);
     }
 
     function onSwitchToScan() {
-        if (!isScanningLocked && html5QrCode) {
-            try {
-                html5QrCode.resume();
-            } catch (e) {}
+        if (!isScanningLocked && !html5QrCode) {
+            startCameraScanner();
         }
     }
 
     function onSwitchToReconcile() {
-        if (html5QrCode && html5QrCode.isScanning) {
-            try {
-                html5QrCode.pause(true);
-            } catch (e) {}
-        }
         loadDailyReconcile(false);
     }
 
-    // =========================================================================
-    // LOGIKA RECONCILE HARIAN (100% SINKRON ANTARA KPI & FILTER)
-    // =========================================================================
     function loadDailyReconcile(forceRefresh = true) {
         const targetDate = document.getElementById('reconDateInput').value;
         if (!targetDate) {
@@ -747,7 +723,7 @@
         const tbody = document.getElementById('reconTableBody');
         tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Mengambil data rekonsiliasi...</td></tr>`;
 
-        callJsonpWithRetry(
+        callJsonpRequest(
             API_URL,
             { action: "report", startDate: targetDate, endDate: targetDate },
             function(res, isNetErr) {
@@ -765,8 +741,7 @@
                     tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${isNetErr ? "Gagal terhubung ke server! Klik Tampilkan untuk mencoba lagi." : (res ? res.message : "Gagal memuat data.")}</td></tr>`;
                 }
             },
-            12000,
-            1
+            12000
         );
     }
 
@@ -795,7 +770,6 @@
             totalTerbit++;
             totalPotensi += paxNum;
 
-            // 1 voucher hanya dihitung 1 pax per hari agar KPI hijau cocok 100% dengan tombol filter
             if (scanNum > 0) {
                 totalSudahScan += Math.min(paxNum, scanNum);
                 countScanned++;
@@ -889,3 +863,4 @@
 </script>
 </body>
 </html>
+```[cite: 11, 16]
