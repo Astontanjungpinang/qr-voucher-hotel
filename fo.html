@@ -254,8 +254,8 @@
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="fo-stat-box">
-                            <div class="fo-stat-label">Total Baris Tampil</div>
-                            <div class="fo-stat-val" id="foStatTotalBaris">0</div>
+                            <div class="fo-stat-label">Total QR Compliment</div>
+                            <div class="fo-stat-val text-info" id="foStatCompliment">0</div>
                         </div>
                     </div>
                 </div>
@@ -277,6 +277,20 @@
                         <button type="button" id="btnLoadFoHistory" onclick="loadFoHistory()" class="btn btn-primary btn-sm w-100 fw-bold">
                             Muat Histori
                         </button>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span class="small fw-bold text-secondary">Filter Kategori / Status:</span>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <input type="radio" class="btn-check" name="foHistFilter" id="foFltAll" value="ALL" checked onchange="renderFoHistoryTable()">
+                        <label class="btn btn-outline-secondary" for="foFltAll">Semua</label>
+
+                        <input type="radio" class="btn-check" name="foHistFilter" id="foFltComp" value="COMPLIMENT" onchange="renderFoHistoryTable()">
+                        <label class="btn btn-outline-info" for="foFltComp">Compliment</label>
+
+                        <input type="radio" class="btn-check" name="foHistFilter" id="foFltVoid" value="VOID" onchange="renderFoHistoryTable()">
+                        <label class="btn btn-outline-danger" for="foFltVoid">VOID</label>
                     </div>
                 </div>
 
@@ -321,7 +335,6 @@
 <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbyIcudeqm0ZCtpT3uRcTLqu0t8r_mcMSliwGhBJ3vMFpkqfZhTARDt3njq4FGZUfppicA/exec";
 
-    // Peta jumlah Extra Bed Paid agar penambahan jumlah baru cukup ditambah di satu tempat
     const PAID_EB_COUNT_MAP = {
         paid: 1,
         paid_2: 2,
@@ -338,6 +351,11 @@
         const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
         const dd = String(dateObj.getDate()).padStart(2, '0');
         return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function isComplimentCategory(ebType) {
+        const eb = (ebType || "none").toLowerCase();
+        return eb === "compliment" || eb === "comp_pax" || eb === "compliment_all";
     }
 
     function callJsonp(paramsObj, onDone, timeoutMs = 11000) {
@@ -599,9 +617,6 @@
         );
     }
 
-    // =========================================================================
-    // HISTORI QR YANG SUDAH DIBUAT OLEH FO (PER TANGGAL SARAPAN)
-    // =========================================================================
     function loadFoHistory() {
         const startDate = document.getElementById('histStartDate').value;
         const endDate = document.getElementById('histEndDate').value;
@@ -627,7 +642,6 @@
 
                 if (res && res.result === "success") {
                     const list = res.data || [];
-                    // Selaras dengan tanggal sarapan (H+1 dari check-in s/d tanggal check-out)
                     foHistoryRows = list.filter(r => r.tglCheckin < endDate && r.tglCheckout >= startDate);
                     isFoHistoryLoaded = true;
                     renderFoHistoryTable();
@@ -641,9 +655,11 @@
 
     function renderFoHistoryTable() {
         const keyword = document.getElementById('histFilterText').value.trim().toLowerCase();
+        const checkedFilterEl = document.querySelector('input[name="foHistFilter"]:checked');
+        const statusOrCatFilter = checkedFilterEl ? checkedFilterEl.value : "ALL";
         const tbody = document.getElementById('foHistoryBody');
 
-        const filtered = foHistoryRows.filter(r => {
+        const keywordMatched = foHistoryRows.filter(r => {
             if (!keyword) return true;
             const kamarMatch = (r.noKamar || "").toLowerCase().includes(keyword);
             const idMatch = (r.voucherId || "").toLowerCase().includes(keyword);
@@ -654,22 +670,37 @@
         const uniqueActiveRooms = new Set();
         let nonVoidCount = 0;
         let voidCount = 0;
+        let complimentCount = 0;
 
-        filtered.forEach(r => {
+        keywordMatched.forEach(r => {
             const st = (r.status || "AKTIF").toUpperCase();
             if (st === "VOID") {
                 voidCount++;
             } else {
                 nonVoidCount++;
                 if (r.noKamar) uniqueActiveRooms.add(r.noKamar);
+                if (isComplimentCategory(r.ebType)) {
+                    complimentCount++;
+                }
             }
+        });
+
+        const filtered = keywordMatched.filter(r => {
+            const st = (r.status || "AKTIF").toUpperCase();
+            if (statusOrCatFilter === "COMPLIMENT") {
+                return st !== "VOID" && isComplimentCategory(r.ebType);
+            }
+            if (statusOrCatFilter === "VOID") {
+                return st === "VOID";
+            }
+            return true;
         });
 
         document.getElementById('foHistoryCount').innerText = `${filtered.length} data`;
         document.getElementById('foStatTotalKamar').innerText = uniqueActiveRooms.size;
         document.getElementById('foStatNonVoid').innerText = nonVoidCount;
         document.getElementById('foStatVoid').innerText = voidCount;
-        document.getElementById('foStatTotalBaris').innerText = filtered.length;
+        document.getElementById('foStatCompliment').innerText = complimentCount;
 
         if (filtered.length === 0) {
             tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">Tidak ada histori QR yang cocok.</td></tr>`;
@@ -681,7 +712,7 @@
             const eb = (r.ebType || "none").toLowerCase();
             let katLabel = "Regular";
             if (eb === "paid") katLabel = "EB Paid";
-            else if (eb === "compliment" || eb === "comp_pax" || eb === "compliment_all") katLabel = "Compliment";
+            else if (isComplimentCategory(eb)) katLabel = "Compliment";
 
             const st = (r.status || "AKTIF").toUpperCase();
             let stBadge = `<span class="badge bg-primary">AKTIF</span>`;
