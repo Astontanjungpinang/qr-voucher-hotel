@@ -646,18 +646,12 @@
                         katText = "COMPLIMENT";
                     }
 
-                    const stayNights = parseInt(d.stayNights || "1", 10);
-                    const isLongstay = Boolean(d.isLongstay) || stayNights > 1;
-                    const longstayBadge = isLongstay
-                        ? `<br><span class="badge bg-dark mt-1">Longstay (${stayNights} Malam) • Berlaku s/d ${d.tglCheckout || 'Check-out'}</span>`
-                        : "";
-
                     delete reconcileCacheByDate[todayStr];
 
                     box.className = "scan-result-box result-valid";
                     title.innerText = "VALID \u2014 SILAKAN MASUK";
                     msg.innerHTML = `Kamar <strong>${d.noKamar || '-'}</strong> (${d.pax || 1} Pax)`;
-                    detail.innerHTML = `Kategori: <strong>${katText}</strong><br>Petugas: <strong>${d.staffName || currentStaffName}</strong> • ${d.scanTime || ''}${longstayBadge}`;
+                    detail.innerHTML = `Kategori: <strong>${katText}</strong><br>Petugas: <strong>${d.staffName || currentStaffName}</strong> • ${d.scanTime || ''}`;
                 } else if (isNetErr) {
                     box.className = "scan-result-box result-invalid";
                     title.innerText = "GANGGUAN JARINGAN!";
