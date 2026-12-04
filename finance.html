@@ -71,6 +71,34 @@
             border: 1px solid #cbd5e1;
             border-radius: 12px;
             padding: 16px;
+            margin-bottom: 16px;
+        }
+        .room-pill-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .room-chip {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #1e293b;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: all 0.12s ease;
+        }
+        .room-chip:hover {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+        .room-chip-over {
+            border-color: #d97706;
+            background: #fffbeb;
+        }
+        .room-chip-one {
+            border-color: #0284c7;
+            background: #f0f9ff;
         }
         .audit-table th {
             background-color: #1e293b;
@@ -201,6 +229,27 @@
             <div class="kpi-title">COMPLIMENT</div>
             <div class="kpi-value" style="color: #7c3aed;" id="kpiCompliment">0</div>
             <div class="kpi-sub">Voucher compliment</div>
+        </div>
+    </div>
+
+    <!-- Sanity Check Distribusi Voucher per Kamar -->
+    <div class="table-card no-print">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+                <h6 class="fw-bold mb-0">Pengecekan Kewajaran Voucher per Kamar (Acuan Standar 2 Pax/Kamar)</h6>
+                <div class="text-muted small" id="roomSanitySummary">Belum ada data kamar dimuat.</div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2 small">
+                <span class="badge bg-warning text-dark">> 2 Voucher / Kamar</span>
+                <span class="badge bg-info text-dark">1 Voucher / Kamar</span>
+                <span class="badge bg-light text-dark border">2 Voucher / Kamar</span>
+                <button type="button" onclick="clearRoomSearch()" class="btn btn-outline-secondary btn-sm py-0 px-2">
+                    Reset Filter Kamar
+                </button>
+            </div>
+        </div>
+        <div class="room-pill-grid" id="roomDistributionGrid">
+            <div class="text-muted small py-2">Klik "Tampilkan Laporan" untuk melihat rincian jumlah voucher per kamar.</div>
         </div>
     </div>
 
@@ -430,6 +479,68 @@
         document.getElementById('kpiEbPaid').innerText = countEb;
         document.getElementById('kpiCompliment').innerText = countComp;
 
+        renderRoomDistribution(processedAuditRows);
+        renderAuditTable();
+    }
+
+    function renderRoomDistribution(rows) {
+        const grid = document.getElementById('roomDistributionGrid');
+        const summaryEl = document.getElementById('roomSanitySummary');
+
+        const roomMap = {};
+        rows.forEach(r => {
+            if (r.reportCategory === "VOID") return;
+            const room = (r.noKamar || "-").toString().trim();
+            if (!roomMap[room]) {
+                roomMap[room] = { room, vouchers: 0, scanned: 0 };
+            }
+            roomMap[room].vouchers += 1;
+            if ((parseInt(r.totalScan || "0", 10)) > 0) {
+                roomMap[room].scanned += 1;
+            }
+        });
+
+        const list = Object.values(roomMap).sort((a, b) => {
+            if (b.vouchers !== a.vouchers) return b.vouchers - a.vouchers;
+            return a.room.localeCompare(b.room, undefined, { numeric: true });
+        });
+
+        if (list.length === 0) {
+            summaryEl.innerText = "Tidak ada kamar aktif untuk tanggal ini.";
+            grid.innerHTML = `<div class="text-muted small py-2">Tidak ada data kamar.</div>`;
+            return;
+        }
+
+        const baseline2Pax = list.length * 2;
+        const diffFrom2Pax = rows.filter(r => r.reportCategory !== "VOID").length - baseline2Pax;
+        const overRooms = list.filter(x => x.vouchers > 2);
+        const oneRooms = list.filter(x => x.vouchers === 1);
+        const diffSign = diffFrom2Pax > 0 ? `+${diffFrom2Pax}` : `${diffFrom2Pax}`;
+
+        summaryEl.innerHTML = `Acuan ${list.length} kamar x 2 pax = <strong>${baseline2Pax}</strong> voucher (Selisih aktual: <strong>${diffSign}</strong>) • Kamar > 2 voucher: <strong>${overRooms.length}</strong> • Kamar 1 voucher: <strong>${oneRooms.length}</strong>`;
+
+        grid.innerHTML = list.map(item => {
+            let extraClass = "";
+            if (item.vouchers > 2) extraClass = "room-chip-over";
+            else if (item.vouchers === 1) extraClass = "room-chip-one";
+
+            return `
+                <button type="button" class="room-chip ${extraClass}" onclick="filterByRoom('${item.room.replace(/'/g, "\\'")}')">
+                    <strong>Km ${item.room}</strong>: ${item.vouchers} vch <span class="text-muted">(${item.scanned} scan)</span>
+                </button>
+            `;
+        }).join("");
+    }
+
+    function filterByRoom(roomNo) {
+        const input = document.getElementById('searchQueryInput');
+        input.value = roomNo;
+        renderAuditTable();
+    }
+
+    function clearRoomSearch() {
+        const input = document.getElementById('searchQueryInput');
+        input.value = "";
         renderAuditTable();
     }
 
