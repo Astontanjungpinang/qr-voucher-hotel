@@ -102,10 +102,10 @@
             width: 100%;
             max-width: 390px;
             box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
-            animation: popIn 0.18s ease-out;
+            animation: popIn 0.14s ease-out;
         }
         @keyframes popIn {
-            from { transform: scale(0.9); opacity: 0; }
+            from { transform: scale(0.92); opacity: 0; }
             to { transform: scale(1); opacity: 1; }
         }
         .result-loading {
@@ -401,6 +401,70 @@
         return `${yyyy}-${mm}-${dd}`;
     }
 
+    // Helper JSONP dengan timeout & retry otomatis singkat agar gangguan jaringan sesaat tidak langsung error
+    function callJsonpWithRetry(baseUrl, paramsObj, onDone, timeoutMs = 9000, maxRetries = 1) {
+        let attempt = 0;
+
+        function executeAttempt() {
+            attempt++;
+            const cbName = "cbJsonp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+            let finished = false;
+            let scriptEl = null;
+
+            const cleanup = () => {
+                if (window[cbName]) {
+                    try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+                }
+                if (scriptEl && scriptEl.parentNode) {
+                    scriptEl.parentNode.removeChild(scriptEl);
+                }
+            };
+
+            const timer = setTimeout(() => {
+                if (finished) return;
+                finished = true;
+                cleanup();
+                if (attempt <= maxRetries) {
+                    setTimeout(executeAttempt, 350);
+                } else {
+                    onDone(null, true);
+                }
+            }, timeoutMs);
+
+            window[cbName] = function(res) {
+                if (finished) return;
+                finished = true;
+                clearTimeout(timer);
+                cleanup();
+                onDone(res, false);
+            };
+
+            const queryParts = Object.keys(paramsObj).map(
+                k => `${encodeURIComponent(k)}=${encodeURIComponent(paramsObj[k])}`
+            );
+            queryParts.push(`callback=${encodeURIComponent(cbName)}`);
+            queryParts.push(`_t=${Date.now()}`);
+
+            const sep = baseUrl.indexOf("?") === -1 ? "?" : "&";
+            scriptEl = document.createElement('script');
+            scriptEl.src = `${baseUrl}${sep}${queryParts.join("&")}`;
+            scriptEl.onerror = function() {
+                if (finished) return;
+                finished = true;
+                clearTimeout(timer);
+                cleanup();
+                if (attempt <= maxRetries) {
+                    setTimeout(executeAttempt, 400);
+                } else {
+                    onDone(null, true);
+                }
+            };
+            document.body.appendChild(scriptEl);
+        }
+
+        executeAttempt();
+    }
+
     window.onload = function() {
         document.getElementById('reconDateInput').value = getTodayLocalStr();
 
@@ -409,33 +473,12 @@
         } else {
             document.getElementById('activeStaffLabel').innerText = currentStaffName;
             setTimeout(() => startCameraScanner(), 0);
-            revalidateSavedPinSilently(currentStaffPin);
         }
     };
 
     // =========================================================================
     // LOGIKA AUTO-SAVE PIN PER STAF (LOCALSTORAGE)
     // =========================================================================
-    function revalidateSavedPinSilently(savedPin) {
-        const cbName = "cbSilentPin_" + Date.now();
-        window[cbName] = function(res) {
-            delete window[cbName];
-            if (res && res.result === "success" && res.staffName) {
-                currentStaffName = res.staffName;
-                localStorage.setItem('resto_saved_staff_name', currentStaffName);
-                document.getElementById('activeStaffLabel').innerText = currentStaffName;
-            } else if (res && res.result === "error") {
-                clearSavedStaffSession();
-                showPinLock("PIN tersimpan Anda sudah dinonaktifkan oleh Admin. Silakan masukkan PIN baru.");
-            }
-        };
-
-        const script = document.createElement('script');
-        script.src = `${API_URL}?action=verifyStaff&pin=${encodeURIComponent(savedPin)}&callback=${cbName}`;
-        document.body.appendChild(script);
-        script.onload = () => script.remove();
-    }
-
     function clearSavedStaffSession() {
         localStorage.removeItem('resto_saved_staff_name');
         localStorage.removeItem('resto_saved_staff_pin');
@@ -477,50 +520,45 @@
         btn.innerText = "Memeriksa & Menyimpan PIN...";
         errBox.style.display = "none";
 
-        const cbName = "cbPin_" + Date.now();
-        window[cbName] = function(res) {
-            delete window[cbName];
-            btn.disabled = false;
-            btn.innerText = "Mulai Tugas Scan";
+        callJsonpWithRetry(
+            API_URL,
+            { action: "verifyStaff", pin: pin },
+            function(res, isNetErr) {
+                btn.disabled = false;
+                btn.innerText = "Mulai Tugas Scan";
 
-            if (res && res.result === "success" && res.staffName) {
-                currentStaffName = res.staffName;
-                currentStaffPin = pin;
+                if (res && res.result === "success" && res.staffName) {
+                    currentStaffName = res.staffName;
+                    currentStaffPin = pin;
 
-                localStorage.setItem('resto_saved_staff_name', currentStaffName);
-                localStorage.setItem('resto_saved_staff_pin', currentStaffPin);
+                    localStorage.setItem('resto_saved_staff_name', currentStaffName);
+                    localStorage.setItem('resto_saved_staff_pin', currentStaffPin);
 
-                document.getElementById('activeStaffLabel').innerText = currentStaffName;
-                document.getElementById('pinLockOverlay').style.display = "none";
+                    document.getElementById('activeStaffLabel').innerText = currentStaffName;
+                    document.getElementById('pinLockOverlay').style.display = "none";
 
-                if (!html5QrCode) {
-                    startCameraScanner();
-                } else {
-                    try {
-                        html5QrCode.resume();
-                    } catch (err) {
+                    if (!html5QrCode) {
                         startCameraScanner();
+                    } else {
+                        try {
+                            html5QrCode.resume();
+                        } catch (err) {
+                            startCameraScanner();
+                        }
                     }
+                } else if (isNetErr) {
+                    errBox.innerText = "Gagal terhubung ke server!";
+                    errBox.style.display = "block";
+                } else {
+                    errBox.innerText = res ? res.message : "PIN tidak valid.";
+                    errBox.style.display = "block";
+                    document.getElementById('staffPinInput').value = "";
+                    document.getElementById('staffPinInput').focus();
                 }
-            } else {
-                errBox.innerText = res ? res.message : "PIN tidak valid.";
-                errBox.style.display = "block";
-                document.getElementById('staffPinInput').value = "";
-                document.getElementById('staffPinInput').focus();
-            }
-        };
-
-        const script = document.createElement('script');
-        script.src = `${API_URL}?action=verifyStaff&pin=${encodeURIComponent(pin)}&callback=${cbName}`;
-        script.onerror = function() {
-            delete window[cbName];
-            btn.disabled = false;
-            btn.innerText = "Mulai Tugas Scan";
-            errBox.innerText = "Gagal terhubung ke server!";
-            errBox.style.display = "block";
-        };
-        document.body.appendChild(script);
-        script.onload = () => script.remove();
+            },
+            8000,
+            1
+        );
     }
 
     // =========================================================================
@@ -598,48 +636,48 @@
         btnAgain.disabled = false;
 
         const todayStr = getTodayLocalStr();
-        const cbName = "cbScan_" + Date.now();
 
-        window[cbName] = function(res) {
-            delete window[cbName];
-            btnAgain.style.display = "block";
-            btnAgain.disabled = false;
+        callJsonpWithRetry(
+            API_URL,
+            {
+                action: "scan",
+                voucherId: cleanCode,
+                today: todayStr,
+                staffName: currentStaffName
+            },
+            function(res, isNetErr) {
+                btnAgain.style.display = "block";
+                btnAgain.disabled = false;
 
-            if (res && res.result === "success") {
-                const d = res.data || {};
-                let katText = "Regular";
-                if (d.ebType === "paid") katText = "EXTRA BED (PAID)";
-                if (d.ebType === "compliment" || d.ebType === "comp_pax" || d.ebType === "compliment_all") {
-                    katText = "COMPLIMENT";
+                if (res && res.result === "success") {
+                    const d = res.data || {};
+                    let katText = "Regular";
+                    if (d.ebType === "paid") katText = "EXTRA BED (PAID)";
+                    if (d.ebType === "compliment" || d.ebType === "comp_pax" || d.ebType === "compliment_all") {
+                        katText = "COMPLIMENT";
+                    }
+
+                    delete reconcileCacheByDate[todayStr];
+
+                    box.className = "scan-result-box result-valid";
+                    title.innerText = "VALID — SILAKAN MASUK";
+                    msg.innerHTML = `Kamar <strong>${d.noKamar || '-'}</strong> (${d.pax || 1} Pax)`;
+                    detail.innerHTML = `Kategori: <strong>${katText}</strong><br>Petugas: <strong>${d.staffName || currentStaffName}</strong> • ${d.scanTime || ''}`;
+                } else if (isNetErr) {
+                    box.className = "scan-result-box result-invalid";
+                    title.innerText = "GANGGUAN JARINGAN!";
+                    msg.innerText = "Koneksi ke server lambat atau terputus. Tekan Scan Voucher Lain untuk mencoba lagi.";
+                    detail.innerText = `Kode: ${cleanCode}`;
+                } else {
+                    box.className = "scan-result-box result-invalid";
+                    title.innerText = "TIDAK VALID!";
+                    msg.innerText = res ? res.message : "Voucher tidak valid.";
+                    detail.innerText = `Kode: ${cleanCode}`;
                 }
-
-                delete reconcileCacheByDate[todayStr];
-
-                box.className = "scan-result-box result-valid";
-                title.innerText = "VALID — SILAKAN MASUK";
-                msg.innerHTML = `Kamar <strong>${d.noKamar || '-'}</strong> (${d.pax || 1} Pax)`;
-                detail.innerHTML = `Kategori: <strong>${katText}</strong><br>Petugas: <strong>${d.staffName || currentStaffName}</strong> • ${d.scanTime || ''}`;
-            } else {
-                box.className = "scan-result-box result-invalid";
-                title.innerText = "TIDAK VALID!";
-                msg.innerText = res ? res.message : "Voucher tidak valid atau gagal terhubung.";
-                detail.innerText = `Kode: ${cleanCode}`;
-            }
-        };
-
-        const script = document.createElement('script');
-        script.src = `${API_URL}?action=scan&voucherId=${encodeURIComponent(cleanCode)}&today=${encodeURIComponent(todayStr)}&staffName=${encodeURIComponent(currentStaffName)}&callback=${cbName}`;
-        script.onerror = function() {
-            delete window[cbName];
-            btnAgain.style.display = "block";
-            btnAgain.disabled = false;
-            box.className = "scan-result-box result-invalid";
-            title.innerText = "GANGGUAN JARINGAN!";
-            msg.innerText = "Tidak dapat terhubung ke server. Periksa koneksi internet.";
-            detail.innerText = "";
-        };
-        document.body.appendChild(script);
-        script.onload = () => script.remove();
+            },
+            9000,
+            1
+        );
     }
 
     function resumeScanner() {
@@ -663,7 +701,7 @@
 
         setTimeout(() => {
             isResumingCamera = false;
-        }, 300);
+        }, 250);
     }
 
     function onSwitchToScan() {
@@ -709,35 +747,27 @@
         const tbody = document.getElementById('reconTableBody');
         tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Mengambil data rekonsiliasi...</td></tr>`;
 
-        const cbName = "cbRestoRecon_" + Date.now();
-        window[cbName] = function(res) {
-            delete window[cbName];
-            isReconLoading = false;
-            btn.disabled = false;
-            btn.innerText = "Tampilkan";
+        callJsonpWithRetry(
+            API_URL,
+            { action: "report", startDate: targetDate, endDate: targetDate },
+            function(res, isNetErr) {
+                isReconLoading = false;
+                btn.disabled = false;
+                btn.innerText = "Tampilkan";
 
-            if (res && res.result === "success") {
-                const rawRows = res.data || [];
-                const filteredRows = rawRows.filter(r => r.tglCheckin < targetDate && targetDate <= r.tglCheckout);
-                reconcileCacheByDate[targetDate] = filteredRows;
-                dailyRowsCache = filteredRows;
-                calculateAndRenderReconcile(dailyRowsCache);
-            } else {
-                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${res ? res.message : "Gagal memuat data."}</td></tr>`;
-            }
-        };
-
-        const script = document.createElement('script');
-        script.src = `${API_URL}?action=report&startDate=${encodeURIComponent(targetDate)}&endDate=${encodeURIComponent(targetDate)}&callback=${cbName}`;
-        script.onerror = function() {
-            delete window[cbName];
-            isReconLoading = false;
-            btn.disabled = false;
-            btn.innerText = "Tampilkan";
-            tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Gagal terhubung ke server!</td></tr>`;
-        };
-        document.body.appendChild(script);
-        script.onload = () => script.remove();
+                if (res && res.result === "success") {
+                    const rawRows = res.data || [];
+                    const filteredRows = rawRows.filter(r => r.tglCheckin < targetDate && targetDate <= r.tglCheckout);
+                    reconcileCacheByDate[targetDate] = filteredRows;
+                    dailyRowsCache = filteredRows;
+                    calculateAndRenderReconcile(dailyRowsCache);
+                } else {
+                    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${isNetErr ? "Gagal terhubung ke server! Klik Tampilkan untuk mencoba lagi." : (res ? res.message : "Gagal memuat data.")}</td></tr>`;
+                }
+            },
+            12000,
+            1
+        );
     }
 
     function calculateAndRenderReconcile(rows) {
