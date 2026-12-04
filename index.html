@@ -72,7 +72,7 @@
                 </div>
                 <div class="modal-body">
                     <label for="rolePassInput" class="form-label small fw-bold">Password</label>
-                    <input type="password" id="rolePassInput" class="form-control" placeholder="Masukkan password..." required>
+                    <input type="password" id="rolePassInput" class="form-control" placeholder="Masukkan password..." autocomplete="current-password" required>
                     <div id="roleLoginErr" class="text-danger small fw-bold mt-2" style="display: none;"></div>
                 </div>
                 <div class="modal-footer py-2">
@@ -92,6 +92,7 @@
     let selectedLabel = "";
     let selectedTargetUrl = "";
     let roleModalInstance = null;
+    let isLoggingIn = false;
 
     function openRoleModal(roleCode, labelText, targetUrl) {
         selectedRole = roleCode;
@@ -102,6 +103,11 @@
         document.getElementById('rolePassInput').value = "";
         document.getElementById('roleLoginErr').style.display = "none";
 
+        const btn = document.getElementById('btnSubmitRoleLogin');
+        btn.disabled = false;
+        btn.innerText = "Masuk";
+        isLoggingIn = false;
+
         if (!roleModalInstance) {
             roleModalInstance = new bootstrap.Modal(document.getElementById('roleLoginModal'));
         }
@@ -111,42 +117,92 @@
 
     function submitRoleLogin(e) {
         e.preventDefault();
+        if (isLoggingIn) return;
+
         const passVal = document.getElementById('rolePassInput').value.trim();
         if (!passVal || !selectedRole) return;
 
+        isLoggingIn = true;
         const btn = document.getElementById('btnSubmitRoleLogin');
         const errBox = document.getElementById('roleLoginErr');
         btn.disabled = true;
         btn.innerText = "Memeriksa...";
         errBox.style.display = "none";
 
-        const cbName = "cbRoleLogin_" + Date.now();
+        const cbName = "cbRoleLogin_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        let finished = false;
+        let scriptEl = null;
+
+        const cleanup = () => {
+            if (window[cbName]) {
+                try { delete window[cbName]; } catch (err) { window[cbName] = undefined; }
+            }
+            if (scriptEl && scriptEl.parentNode) {
+                scriptEl.parentNode.removeChild(scriptEl);
+            }
+        };
+
+        const timer = setTimeout(() => {
+            if (finished) return;
+            finished = true;
+            isLoggingIn = false;
+            cleanup();
+            btn.disabled = false;
+            btn.innerText = "Masuk";
+            errBox.innerText = "Server lambat merespons. Silakan coba lagi.";
+            errBox.style.display = "block";
+        }, 9000);
+
         window[cbName] = function(res) {
-            delete window[cbName];
+            if (finished) return;
+            finished = true;
+            clearTimeout(timer);
+            isLoggingIn = false;
+            cleanup();
             btn.disabled = false;
             btn.innerText = "Masuk";
 
             if (res && res.result === "success") {
                 sessionStorage.setItem('auth_' + selectedRole, 'true');
+                sessionStorage.setItem('auth_role', selectedRole);
+                sessionStorage.setItem('auth_time', String(Date.now()));
+                if (roleModalInstance) {
+                    roleModalInstance.hide();
+                }
                 window.location.href = selectedTargetUrl;
             } else {
-                errBox.innerText = res ? res.message : "Password salah!";
+                errBox.innerText = res && res.message ? res.message : "Password salah!";
                 errBox.style.display = "block";
+                document.getElementById('rolePassInput').focus();
             }
         };
 
-        const script = document.createElement('script');
-        script.src = `${API_URL}?action=verifyMenuLogin&menu=${encodeURIComponent(selectedRole)}&password=${encodeURIComponent(passVal)}&callback=${cbName}`;
-        script.onerror = function() {
-            delete window[cbName];
+        const params = new URLSearchParams({
+            action: "verifyMenuLogin",
+            menu: selectedRole,
+            password: passVal,
+            callback: cbName,
+            _t: String(Date.now())
+        });
+
+        scriptEl = document.createElement('script');
+        scriptEl.src = `${API_URL}?${params.toString()}`;
+        scriptEl.onerror = function() {
+            if (finished) return;
+            finished = true;
+            clearTimeout(timer);
+            isLoggingIn = false;
+            cleanup();
             btn.disabled = false;
             btn.innerText = "Masuk";
             errBox.innerText = "Gagal terhubung ke server.";
             errBox.style.display = "block";
         };
-        document.body.appendChild(script);
-        script.onload = () => script.remove();
+        document.body.appendChild(scriptEl);
     }
 </script>
 </body>
 </html>
+```[cite: 17]
+
+Jika Anda juga memakai `fo.html`, `finance.html`, atau `it-config.html` dan ingin dicek atau diselaraskan dengan `API_URL` serta pembaruan `Code.gs` / `resto.html`, silakan kirimkan filenya.
