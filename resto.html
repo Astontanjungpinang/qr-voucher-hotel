@@ -382,6 +382,8 @@
     const API_URL = "https://script.google.com/macros/s/AKfycbx3_JkXlRjxB_X0oss4UCRNM_XUMuhp7M-LqWDKOb0UneTCr0VqHrdgOqiKuE7549_5Qw/exec";
 
     let html5QrCode = null;
+    let isCameraStarting = false;
+    let isCameraRunning = false;
     let isScanningLocked = false;
     let isResumingCamera = false;
     let lastScannedCode = "";
@@ -528,9 +530,7 @@
                     document.getElementById('activeStaffLabel').innerText = currentStaffName;
                     document.getElementById('pinLockOverlay').style.display = "none";
 
-                    if (!html5QrCode) {
-                        startCameraScanner();
-                    }
+                    startCameraScanner();
                 } else if (isNetErr) {
                     errBox.innerText = "Gagal terhubung ke server!";
                     errBox.style.display = "block";
@@ -546,6 +546,9 @@
     }
 
     function startCameraScanner() {
+        if (isCameraStarting || isCameraRunning) return;
+        isCameraStarting = true;
+
         if (!html5QrCode) {
             html5QrCode = new Html5Qrcode("reader");
         }
@@ -564,7 +567,13 @@
             config,
             onScanSuccess,
             () => {}
-        ).catch(err => {
+        ).then(() => {
+            isCameraStarting = false;
+            isCameraRunning = true;
+            document.getElementById('cameraHint').innerText = "Arahkan kamera ke QR Code pada voucher sarapan tamu";
+        }).catch(err => {
+            isCameraStarting = false;
+            isCameraRunning = false;
             document.getElementById('cameraHint').innerHTML =
                 `<span class="text-warning">Gagal mengakses kamera belakang (${err}). Pastikan izin kamera diaktifkan.</span>`;
         });
@@ -691,7 +700,7 @@
     }
 
     function onSwitchToScan() {
-        if (!isScanningLocked && !html5QrCode) {
+        if (!isScanningLocked && !isCameraRunning) {
             startCameraScanner();
         }
     }
