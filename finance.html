@@ -209,10 +209,10 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <h6 class="fw-bold mb-0">Rincian Audit Voucher & Riwayat Scan</h6>
             <div class="d-flex align-items-center gap-2 no-print">
-                <select id="statusFilterSelect" onchange="renderAuditTable()" class="form-select form-select-sm" style="width: 185px;">
+                <select id="statusFilterSelect" onchange="renderAuditTable()" class="form-select form-select-sm" style="width: 195px;">
                     <option value="ALL">Semua Status</option>
-                    <option value="REDEEMED">Sudah Scan (REDEEMED)</option>
-                    <option value="AKTIF">Belum Scan (AKTIF)</option>
+                    <option value="SCANNED">Sudah Scan</option>
+                    <option value="UNSCANNED">Belum Scan / Aktif</option>
                     <option value="VOID">Dibatalkan (VOID)</option>
                     <option value="EXPIRED">Kedaluwarsa (EXPIRED)</option>
                 </select>
@@ -318,7 +318,11 @@
 
             if (res && res.result === "success") {
                 const allData = res.data || [];
-                rawAuditRows = allData.filter(r => r.tglCheckin < endDate && r.tglCheckout >= startDate);
+                if (startDate === endDate) {
+                    rawAuditRows = allData.filter(r => r.tglCheckin < startDate && startDate <= r.tglCheckout);
+                } else {
+                    rawAuditRows = allData.filter(r => r.tglCheckin < endDate && r.tglCheckout >= startDate);
+                }
                 computeDailyAuditMetrics(startDate, endDate);
             } else {
                 tbody.innerHTML = `<tr><td colspan="13" class="text-center text-danger py-4">${res ? res.message : "Gagal memuat laporan."}</td></tr>`;
@@ -339,32 +343,21 @@
         document.body.appendChild(script);
     }
 
-    function resolveEffectiveDateStatus(row, endDate) {
-        const dbStatus = (row.status || "AKTIF").toUpperCase();
+    function resolveReportRowCategory(row, startDate, endDate) {
+        const dbStatus = (row.status || "AKTIF").toString().trim().toUpperCase();
         if (dbStatus === "VOID") return "VOID";
 
         const scanCount = parseInt(row.totalScan || "0", 10);
         if (scanCount > 0) {
-            return "REDEEMED";
+            return "SCANNED";
         }
 
-        const now = new Date();
         const todayStr = getTodayLocalStr();
-        const currentHour = now.getHours();
-
-        if (endDate < todayStr) {
+        if (dbStatus === "EXPIRED" || (startDate === endDate && row.tglCheckout < endDate) || (startDate === endDate && endDate < todayStr && dbStatus !== "AKTIF")) {
             return "EXPIRED";
         }
 
-        if (endDate === todayStr && currentHour >= 12) {
-            return "EXPIRED";
-        }
-
-        if (todayStr > row.tglCheckout) {
-            return "EXPIRED";
-        }
-
-        return "AKTIF";
+        return "UNSCANNED";
     }
 
     function computeDailyAuditMetrics(startDate, endDate) {
@@ -381,12 +374,12 @@
         let totalExpired = 0;
 
         processedAuditRows = rawAuditRows.map(row => {
-            const effectiveStatus = resolveEffectiveDateStatus(row, endDate);
+            const reportCategory = resolveReportRowCategory(row, startDate, endDate);
             const paxNum = parseInt(row.pax || "1", 10);
             const scanNum = parseInt(row.totalScan || "0", 10);
-            const ebType = (row.ebType || "none").toLowerCase();
+            const ebType = (row.ebType || "none").toString().trim().toLowerCase();
 
-            if (effectiveStatus === "VOID") {
+            if (reportCategory === "VOID") {
                 totalVoid++;
             } else {
                 if (row.noKamar) uniqueActiveRooms.add(row.noKamar);
@@ -400,18 +393,18 @@
                     countReg++;
                 }
 
-                if (effectiveStatus === "REDEEMED" && scanNum > 0) {
+                if (scanNum > 0) {
                     totalTerpakai += Math.min(paxNum, scanNum);
-                } else if (effectiveStatus === "EXPIRED" && scanNum === 0) {
+                } else if (reportCategory === "EXPIRED") {
                     totalExpired++;
                 } else {
-                    totalBelumScan += paxNum;
+                    totalBelumScan++;
                 }
             }
 
             return {
                 ...row,
-                effectiveStatus
+                reportCategory
             };
         });
 
@@ -440,7 +433,7 @@
         const tbody = document.getElementById('auditTableBody');
 
         const filtered = processedAuditRows.filter(row => {
-            if (statusFilter !== "ALL" && row.effectiveStatus !== statusFilter) {
+            if (statusFilter !== "ALL" && row.reportCategory !== statusFilter) {
                 return false;
             }
             if (keyword) {
@@ -461,7 +454,7 @@
 
         let html = "";
         filtered.forEach((row, idx) => {
-            const ebType = (row.ebType || "none").toLowerCase();
+            const ebType = (row.ebType || "none").toString().trim().toLowerCase();
             let katBadge = `<span class="badge bg-secondary">Regular</span>`;
             if (ebType === "paid") {
                 katBadge = `<span class="badge bg-warning text-dark">EB Paid</span>`;
@@ -469,16 +462,16 @@
                 katBadge = `<span class="badge bg-info text-dark">Compliment</span>`;
             }
 
-            let statusBadge = `<span class="badge bg-primary">AKTIF</span>`;
-            if (row.effectiveStatus === "REDEEMED") {
-                statusBadge = `<span class="badge bg-success">REDEEMED</span>`;
-            } else if (row.effectiveStatus === "VOID") {
+            let statusBadge = `<span class="badge bg-outline-secondary border border-secondary text-secondary">BELUM SCAN</span>`;
+            if (row.reportCategory === "SCANNED") {
+                statusBadge = `<span class="badge bg-success">SUDAH SCAN</span>`;
+            } else if (row.reportCategory === "VOID") {
                 statusBadge = `<span class="badge bg-danger">VOID</span>`;
-            } else if (row.effectiveStatus === "EXPIRED") {
+            } else if (row.reportCategory === "EXPIRED") {
                 statusBadge = `<span class="badge bg-secondary">EXPIRED</span>`;
             }
 
-            const isVoid = row.effectiveStatus === "VOID";
+            const isVoid = row.reportCategory === "VOID";
             const scanNum = parseInt(row.totalScan || "0", 10);
 
             html += `
@@ -492,7 +485,7 @@
                     <td class="small">${row.tglCheckout}</td>
                     <td>${katBadge}</td>
                     <td>${statusBadge}</td>
-                    <td class="fw-bold">${scanNum}</td>
+                    <td class="fw-bold">${scanNum > 0 ? 1 : 0}x</td>
                     <td class="small">${row.staffScan || '-'}</td>
                     <td class="small text-muted">${row.historyScan || '-'}</td>
                     <td class="small text-danger">${row.note || '-'}</td>
@@ -530,7 +523,7 @@
                 `"${r.tglCheckin || ""}"`,
                 `"${r.tglCheckout || ""}"`,
                 `"${(r.ebType || "none").replace(/"/g, '""')}"`,
-                `"${r.effectiveStatus}"`,
+                `"${r.reportCategory}"`,
                 parseInt(r.totalScan || "0", 10),
                 `"${(r.staffScan || "-").replace(/"/g, '""')}"`,
                 `"${(r.historyScan || "-").replace(/"/g, '""')}"`,
