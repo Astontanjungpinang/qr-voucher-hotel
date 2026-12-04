@@ -352,8 +352,14 @@
             return "SCANNED";
         }
 
-        const todayStr = getTodayLocalStr();
-        if (dbStatus === "EXPIRED" || (startDate === endDate && row.tglCheckout < endDate) || (startDate === endDate && endDate < todayStr && dbStatus !== "AKTIF")) {
+        if (startDate === endDate) {
+            if (row.tglCheckout && row.tglCheckout < endDate) {
+                return "EXPIRED";
+            }
+            return "UNSCANNED";
+        }
+
+        if (dbStatus === "EXPIRED") {
             return "EXPIRED";
         }
 
