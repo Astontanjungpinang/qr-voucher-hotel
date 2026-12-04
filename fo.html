@@ -447,6 +447,17 @@
         return { totalPax, paxUtama, paxType, ebSelected, finalCategory };
     }
 
+    function redirectToReprintForRoom(noKamar) {
+        const reprintInput = document.getElementById('reprintNoKamar');
+        if (reprintInput) {
+            reprintInput.value = noKamar;
+        }
+        const reprintTabBtn = document.getElementById('reprint-tab');
+        if (reprintTabBtn && window.bootstrap && bootstrap.Tab) {
+            bootstrap.Tab.getOrCreateInstance(reprintTabBtn).show();
+        }
+    }
+
     function confirmAndCreateVoucher(e) {
         e.preventDefault();
 
@@ -483,20 +494,27 @@
 
         callJsonp(
             { action: "checkActiveRoom", noKamar: noKamar },
-            function(res) {
-                if (res && res.hasActive) {
-                    const lanjut = confirm(
-                        `PERINGATAN DUPLIKASI!\n\n` +
-                        `Kamar ${noKamar} saat ini masih memiliki ${res.activeCount} voucher AKTIF.\n` +
-                        `Jika sebelumnya salah input tanggal, sebaiknya VOID voucher lama di tab "Cetak Ulang / Void".\n\n` +
-                        `Tetap buat voucher baru untuk Kamar ${noKamar}?`
-                    );
-                    if (!lanjut) {
-                        btn.disabled = false;
-                        btn.innerText = "Buat & Cetak QR Voucher";
-                        return;
-                    }
+            function(res, isNetErr) {
+                if (isNetErr || !res || res.result !== "success") {
+                    btn.disabled = false;
+                    btn.innerText = "Buat & Cetak QR Voucher";
+                    alert(isNetErr ? "Gagal memeriksa status kamar ke server!" : (res ? res.message : "Gagal memeriksa status kamar."));
+                    return;
                 }
+
+                if (res.hasActive) {
+                    btn.disabled = false;
+                    btn.innerText = "Buat & Cetak QR Voucher";
+                    alert(
+                        `PEMBUATAN VOUCHER DIBLOKIR!\n\n` +
+                        `Kamar ${noKamar} masih memiliki ${res.activeCount} voucher berstatus AKTIF.\n` +
+                        `Voucher baru tidak dapat dibuat selama masih ada voucher AKTIF.\n` +
+                        `Silakan VOID voucher lama terlebih dahulu di tab "Cetak Ulang / Void".`
+                    );
+                    redirectToReprintForRoom(noKamar);
+                    return;
+                }
+
                 prosesCreateVoucherKeServer(noKamar, noReservasi, tglCheckin, tglCheckout, info);
             },
             9000
@@ -527,7 +545,11 @@
                     isFoHistoryLoaded = false;
                     renderMultiQR(listVouchers, false);
                 } else {
-                    alert(isNetErr ? "Gagal terhubung ke server!" : (res ? res.message : "Gagal membuat voucher."));
+                    const errMsg = isNetErr ? "Gagal terhubung ke server!" : (res ? res.message : "Gagal membuat voucher.");
+                    alert(errMsg);
+                    if (!isNetErr && res && /AKTIF/i.test(errMsg)) {
+                        redirectToReprintForRoom(noKamar);
+                    }
                 }
             },
             12000
