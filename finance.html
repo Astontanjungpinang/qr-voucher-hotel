@@ -251,7 +251,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxhO7LLcb4SAPvrx4ur_dTlnWaVrMJXanp19n4JaBup61WvI5qZsj0RgJlPGLsntAVmfA/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxYFfGCsueJbGVdpo--wU_29Lb3oXUA6UXLLpyJVinm20xWSUQCPhSJ1nz3AFL1K8qbtQ/exec";
 
     let rawAuditRows = [];
     let processedAuditRows = [];
@@ -292,8 +292,27 @@
         tbody.innerHTML = `<tr><td colspan="13" class="text-center text-muted py-4">Mengambil data rekonsiliasi dari server...</td></tr>`;
 
         const cbName = "cbFinanceRpt_" + Date.now();
+        let settled = false;
+
+        const cleanup = () => {
+            if (window[cbName]) delete window[cbName];
+            if (script && script.parentNode) script.remove();
+        };
+
+        const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            btn.disabled = false;
+            btn.innerText = "Tampilkan Laporan";
+            tbody.innerHTML = `<tr><td colspan="13" class="text-center text-danger py-4">Koneksi ke server melebihi batas waktu. Klik "Tampilkan Laporan" untuk mencoba lagi.</td></tr>`;
+        }, 15000);
+
         window[cbName] = function(res) {
-            delete window[cbName];
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
             btn.disabled = false;
             btn.innerText = "Tampilkan Laporan";
 
@@ -309,25 +328,17 @@
         const script = document.createElement('script');
         script.src = `${API_URL}?action=report&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&callback=${cbName}`;
         script.onerror = function() {
-            delete window[cbName];
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
             btn.disabled = false;
             btn.innerText = "Tampilkan Laporan";
             tbody.innerHTML = `<tr><td colspan="13" class="text-center text-danger py-4">Gagal terhubung ke server!</td></tr>`;
         };
         document.body.appendChild(script);
-        script.onload = () => script.remove();
     }
 
-    /**
-     * Evaluasi status voucher pada tanggal laporan (1 hari maupun long stay):
-     * - VOID -> VOID
-     * - Sudah di-scan pada tanggal laporan (scanCount > 0) -> REDEEMED
-     * - Belum di-scan (scanCount === 0):
-     *   - Tanggal laporan sudah lewat (endDate < todayStr) -> EXPIRED
-     *   - Tanggal laporan adalah hari ini (endDate === todayStr) dan jam >= 12:00 siang -> EXPIRED
-     *   - Sudah melewati tglCheckout (todayStr > row.tglCheckout) -> EXPIRED
-     *   - Selain itu -> AKTIF
-     */
     function resolveEffectiveDateStatus(row, endDate) {
         const dbStatus = (row.status || "AKTIF").toUpperCase();
         if (dbStatus === "VOID") return "VOID";
@@ -378,7 +389,6 @@
             if (effectiveStatus === "VOID") {
                 totalVoid++;
             } else {
-                // Semua voucher non-VOID pada tanggal sarapan masuk ke TOTAL KAMAR & TOTAL TERBIT (selaras dengan Restoran)
                 if (row.noKamar) uniqueActiveRooms.add(row.noKamar);
                 totalTerbit++;
 
