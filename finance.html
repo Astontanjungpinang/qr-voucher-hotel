@@ -183,7 +183,7 @@
                 <input type="date" id="endDateInput" class="form-control form-control-sm">
             </div>
             <div class="col-md-3 col-12">
-                <button type="button" id="btnLoadReport" onclick="loadAuditReport()" class="btn btn-primary btn-sm w-100 fw-bold">
+                <button type="button" id="btnLoadReport" onclick="loadAuditReport(true)" class="btn btn-primary btn-sm w-100 fw-bold">
                     Tampilkan Laporan
                 </button>
             </div>
@@ -192,6 +192,8 @@
             </div>
         </div>
     </div>
+
+    <div id="financeWarningBanner" class="alert alert-warning py-2 px-3 small mb-3 no-print" style="display: none;"></div>
 
     <!-- 7 Kartu KPI -->
     <div class="kpi-grid">
@@ -304,6 +306,8 @@
 
     let rawAuditRows = [];
     let processedAuditRows = [];
+    let isLoadingReport = false;
+    const reportCacheByRange = {};
 
     function getTodayLocalStr() {
         const now = new Date();
@@ -313,14 +317,93 @@
         return `${yyyy}-${mm}-${dd}`;
     }
 
+    function isPaidEb(ebType) {
+        const eb = (ebType || "none").toString().trim().toLowerCase();
+        return eb === "paid" || eb.startsWith("paid_");
+    }
+
+    function isComplimentEb(ebType) {
+        const eb = (ebType || "none").toString().trim().toLowerCase();
+        return eb === "compliment" || eb === "comp_pax" || eb === "compliment_all";
+    }
+
+    function setFinanceWarning(msg) {
+        const banner = document.getElementById('financeWarningBanner');
+        if (!banner) return;
+        if (msg) {
+            banner.innerText = msg;
+            banner.style.display = "block";
+        } else {
+            banner.innerText = "";
+            banner.style.display = "none";
+        }
+    }
+
+    function callJsonpOnce(paramsObj, onDone, timeoutMs = 22000) {
+        const cbName = "cbFin_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+        let settled = false;
+        let script = null;
+
+        const cleanup = () => {
+            if (window[cbName]) {
+                try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+            }
+            if (script && script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            onDone(null, true);
+        }, timeoutMs);
+
+        window[cbName] = function(res) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+            onDone(res, false);
+        };
+
+        const qs = Object.keys(paramsObj).map(
+            k => `${encodeURIComponent(k)}=${encodeURIComponent(paramsObj[k])}`
+        );
+        qs.push(`callback=${encodeURIComponent(cbName)}`, `_t=${Date.now()}`);
+
+        script = document.createElement('script');
+        script.src = `${API_URL}?${qs.join("&")}`;
+        script.onerror = function() {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+            onDone(null, true);
+        };
+        document.body.appendChild(script);
+    }
+
+    function callJsonpWithRetry(paramsObj, onDone, timeoutMs = 22000, maxRetries = 1) {
+        function attempt(idx) {
+            callJsonpOnce(paramsObj, (res, isNetErr) => {
+                if (isNetErr && idx < maxRetries) {
+                    setTimeout(() => attempt(idx + 1), 750);
+                    return;
+                }
+                onDone(res, isNetErr);
+            }, timeoutMs);
+        }
+        attempt(0);
+    }
+
     window.onload = function() {
         const today = getTodayLocalStr();
         document.getElementById('startDateInput').value = today;
         document.getElementById('endDateInput').value = today;
-        loadAuditReport();
+        loadAuditReport(false);
     };
 
-    function loadAuditReport() {
+    function loadAuditReport(forceRefresh = true) {
         const startDate = document.getElementById('startDateInput').value;
         const endDate = document.getElementById('endDateInput').value;
 
@@ -333,63 +416,53 @@
             return;
         }
 
+        const cacheKey = `${startDate}__${endDate}`;
+        if (!forceRefresh && Array.isArray(reportCacheByRange[cacheKey])) {
+            setFinanceWarning("");
+            rawAuditRows = reportCacheByRange[cacheKey];
+            computeDailyAuditMetrics(startDate, endDate);
+            return;
+        }
+
+        if (isLoadingReport) return;
+        isLoadingReport = true;
+
         const btn = document.getElementById('btnLoadReport');
         btn.disabled = true;
         btn.innerText = "Memuat Laporan...";
+        setFinanceWarning("");
 
         const tbody = document.getElementById('auditTableBody');
-        tbody.innerHTML = `<tr><td colspan="13" class="text-center text-muted py-4">Mengambil data rekonsiliasi dari server...</td></tr>`;
+        if (processedAuditRows.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="13" class="text-center text-muted py-4">Mengambil data rekonsiliasi dari server...</td></tr>`;
+        }
 
-        const cbName = "cbFinanceRpt_" + Date.now();
-        let settled = false;
+        callJsonpWithRetry(
+            { action: "report", startDate: startDate, endDate: endDate },
+            function(res, isNetErr) {
+                isLoadingReport = false;
+                btn.disabled = false;
+                btn.innerText = "Tampilkan Laporan";
 
-        const cleanup = () => {
-            if (window[cbName]) delete window[cbName];
-            if (script && script.parentNode) script.remove();
-        };
-
-        const timer = setTimeout(() => {
-            if (settled) return;
-            settled = true;
-            cleanup();
-            btn.disabled = false;
-            btn.innerText = "Tampilkan Laporan";
-            tbody.innerHTML = `<tr><td colspan="13" class="text-center text-danger py-4">Koneksi ke server melebihi batas waktu. Klik "Tampilkan Laporan" untuk mencoba lagi.</td></tr>`;
-        }, 15000);
-
-        window[cbName] = function(res) {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            cleanup();
-            btn.disabled = false;
-            btn.innerText = "Tampilkan Laporan";
-
-            if (res && res.result === "success") {
-                const allData = res.data || [];
-                if (startDate === endDate) {
-                    rawAuditRows = allData.filter(r => r.tglCheckin < startDate && startDate <= r.tglCheckout);
+                if (res && res.result === "success") {
+                    const allData = res.data || [];
+                    if (startDate === endDate) {
+                        rawAuditRows = allData.filter(r => r.tglCheckin < startDate && startDate <= r.tglCheckout);
+                    } else {
+                        rawAuditRows = allData.filter(r => r.tglCheckin < endDate && r.tglCheckout >= startDate);
+                    }
+                    reportCacheByRange[cacheKey] = rawAuditRows;
+                    setFinanceWarning("");
+                    computeDailyAuditMetrics(startDate, endDate);
+                } else if (processedAuditRows.length > 0) {
+                    setFinanceWarning("Koneksi ke server lambat — menampilkan data audit terakhir. Klik Tampilkan Laporan untuk menyegarkan.");
                 } else {
-                    rawAuditRows = allData.filter(r => r.tglCheckin < endDate && r.tglCheckout >= startDate);
+                    tbody.innerHTML = `<tr><td colspan="13" class="text-center text-danger py-4">${isNetErr ? "Koneksi ke server melebihi batas waktu. Klik \"Tampilkan Laporan\" untuk mencoba lagi." : (res ? res.message : "Gagal memuat laporan.")}</td></tr>`;
                 }
-                computeDailyAuditMetrics(startDate, endDate);
-            } else {
-                tbody.innerHTML = `<tr><td colspan="13" class="text-center text-danger py-4">${res ? res.message : "Gagal memuat laporan."}</td></tr>`;
-            }
-        };
-
-        const script = document.createElement('script');
-        script.src = `${API_URL}?action=report&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&callback=${cbName}`;
-        script.onerror = function() {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            cleanup();
-            btn.disabled = false;
-            btn.innerText = "Tampilkan Laporan";
-            tbody.innerHTML = `<tr><td colspan="13" class="text-center text-danger py-4">Gagal terhubung ke server!</td></tr>`;
-        };
-        document.body.appendChild(script);
+            },
+            22000,
+            1
+        );
     }
 
     function resolveReportRowCategory(row, startDate, endDate) {
@@ -440,9 +513,9 @@
                 if (row.noKamar) uniqueActiveRooms.add(row.noKamar);
                 totalTerbit++;
 
-                if (ebType === "paid") {
+                if (isPaidEb(ebType)) {
                     countEb++;
-                } else if (ebType === "compliment" || ebType === "comp_pax" || ebType === "compliment_all") {
+                } else if (isComplimentEb(ebType)) {
                     countComp++;
                 } else {
                     countReg++;
@@ -573,9 +646,9 @@
         filtered.forEach((row, idx) => {
             const ebType = (row.ebType || "none").toString().trim().toLowerCase();
             let katBadge = `<span class="badge bg-secondary">Regular</span>`;
-            if (ebType === "paid") {
+            if (isPaidEb(ebType)) {
                 katBadge = `<span class="badge bg-warning text-dark">EB Paid</span>`;
-            } else if (ebType === "compliment" || ebType === "comp_pax" || ebType === "compliment_all") {
+            } else if (isComplimentEb(ebType)) {
                 katBadge = `<span class="badge bg-info text-dark">Compliment</span>`;
             }
 
