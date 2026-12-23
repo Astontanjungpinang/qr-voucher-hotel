@@ -351,7 +351,7 @@
                     </div>
                 </div>
 
-                <!-- Tabel Log Rekonsiliasi Harian -->
+                <!-- Tabel Log Rekonsiliasi Harian (Tanpa Histori VOID) -->
                 <div class="table-responsive border rounded bg-white" style="max-height: 430px;">
                     <table class="table table-sm table-striped table-hover table-reconcile mb-0">
                         <thead class="sticky-top">
@@ -742,7 +742,10 @@
 
                 if (res && res.result === "success") {
                     const rawRows = res.data || [];
-                    const filteredRows = rawRows.filter(r => r.tglCheckin < targetDate && targetDate <= r.tglCheckout);
+                    // Kecualikan VOID sejak awal agar menu recon resto lebih ringan dan cepat
+                    const filteredRows = rawRows.filter(
+                        r => (r.status || "").toUpperCase() !== "VOID" && r.tglCheckin < targetDate && targetDate <= r.tglCheckout
+                    );
                     reconcileCacheByDate[targetDate] = filteredRows;
                     dailyRowsCache = filteredRows;
                     calculateAndRenderReconcile(dailyRowsCache);
@@ -767,8 +770,7 @@
         let countUnscanned = 0;
 
         rows.forEach(row => {
-            const isVoid = (row.status === "VOID");
-            if (isVoid) return;
+            if ((row.status || "").toUpperCase() === "VOID") return;
 
             countAllValid++;
             if (row.noKamar) uniqueRooms.add(row.noKamar);
@@ -814,9 +816,10 @@
         const tbody = document.getElementById('reconTableBody');
 
         const filtered = dailyRowsCache.filter(row => {
+            if ((row.status || "").toUpperCase() === "VOID") return false;
             const scanNum = parseInt(row.totalScan || "0", 10);
-            if (filterVal === "SCANNED") return row.status !== "VOID" && scanNum > 0;
-            if (filterVal === "UNSCANNED") return row.status !== "VOID" && scanNum === 0;
+            if (filterVal === "SCANNED") return scanNum > 0;
+            if (filterVal === "UNSCANNED") return scanNum === 0;
             return true;
         });
 
@@ -825,9 +828,8 @@
             return;
         }
 
-        let html = "";
+        const fragments = [];
         filtered.forEach((row, idx) => {
-            const isVoid = (row.status === "VOID");
             const scanNum = parseInt(row.totalScan || "0", 10);
 
             let katBadge = `<span class="badge bg-secondary">Regular</span>`;
@@ -837,19 +839,12 @@
                 katBadge = `<span class="badge bg-info text-dark">Compliment</span>`;
             }
 
-            let statusBadge = "";
-            if (isVoid) {
-                statusBadge = `<span class="badge bg-danger">VOID</span>`;
-            } else if (scanNum > 0) {
-                statusBadge = `<span class="badge bg-success">SUDAH SCAN</span>`;
-            } else {
-                statusBadge = `<span class="badge bg-outline-secondary border border-secondary text-secondary">BELUM SCAN</span>`;
-            }
+            const statusBadge = scanNum > 0
+                ? `<span class="badge bg-success">SUDAH SCAN</span>`
+                : `<span class="badge bg-outline-secondary border border-secondary text-secondary">BELUM SCAN</span>`;
 
-            const rowClass = isVoid ? "table-danger" : "";
-
-            html += `
-                <tr class="${rowClass}">
+            fragments.push(`
+                <tr>
                     <td>${idx + 1}</td>
                     <td class="fw-bold">${row.noKamar}</td>
                     <td class="text-muted small">${row.voucherId}</td>
@@ -858,10 +853,10 @@
                     <td class="fw-bold">${scanNum > 0 ? 1 : 0}x</td>
                     <td class="small text-muted">${row.historyScan || '-'}</td>
                 </tr>
-            `;
+            `);
         });
 
-        tbody.innerHTML = html;
+        tbody.innerHTML = fragments.join("");
     }
 
     function printReconcileReport() {
