@@ -466,20 +466,27 @@
     }
 
     function resolveReportRowCategory(row, startDate, endDate) {
-        const dbStatus = (row.status || "AKTIF").toString().trim().toUpperCase();
-        if (dbStatus === "VOID") return "VOID";
+    const dbStatus = (row.status || "AKTIF").toString().trim().toUpperCase();
+    if (dbStatus === "VOID") return "VOID";
 
-        const scanCount = parseInt(row.totalScan || "0", 10);
-        if (scanCount > 0) {
-            return "SCANNED";
-        }
+    const scanCount = parseInt(row.totalScan || "0", 10);
+    if (scanCount > 0) {
+        return "SCANNED";
+    }
 
-        if (startDate === endDate) {
-            if (row.tglCheckout && row.tglCheckout < endDate) {
-                return "EXPIRED";
-            }
-            return "UNSCANNED";
+    if (dbStatus === "EXPIRED") {
+        return "EXPIRED";
+    }
+
+    if (startDate === endDate) {
+        if (row.tglCheckout && row.tglCheckout < endDate) {
+            return "EXPIRED";
         }
+        return "UNSCANNED";
+    }
+
+    return "UNSCANNED";
+}
 
         if (dbStatus === "EXPIRED") {
             return "EXPIRED";
