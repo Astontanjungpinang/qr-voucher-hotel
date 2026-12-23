@@ -25,30 +25,101 @@
         body {
             background-color: #eef2f5;
             padding: 20px;
-            font-family: sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #0f172a;
         }
+
+        /* Navigasi Tab FO yang diperbesar & tegas */
+        #foTab.nav-pills {
+            background: #ffffff;
+            padding: 6px;
+            border-radius: 14px;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+            gap: 8px;
+        }
+        #foTab .nav-link {
+            font-size: 1rem;
+            font-weight: 700;
+            padding: 13px 16px;
+            border-radius: 10px;
+            color: #334155;
+            background-color: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            transition: all 0.15s ease;
+        }
+        #foTab .nav-link:hover {
+            background-color: #e2e8f0;
+            color: #0f172a;
+        }
+        #foTab .nav-link.active {
+            background-color: #0d6efd;
+            color: #ffffff;
+            border-color: #0a58ca;
+            box-shadow: 0 4px 12px rgba(13, 110, 253, 0.28);
+        }
+
+        /* Opsi Radio Tambahan (Extra Bed / Compliment) dibuat besar & mudah dilihat */
+        .option-tile-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .option-tile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 13px;
+            margin: 0;
+            background-color: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.96rem;
+            font-weight: 600;
+            color: #1e293b;
+            transition: all 0.14s ease;
+        }
+        .option-tile:hover {
+            background-color: #eff6ff;
+            border-color: #93c5fd;
+        }
+        .option-tile input[type="radio"] {
+            width: 1.15rem;
+            height: 1.15rem;
+            margin: 0;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .option-tile:has(input[type="radio"]:checked) {
+            background-color: #dbeafe;
+            border-color: #0d6efd;
+            color: #0b3d91;
+            box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.18);
+        }
+
         .history-table th {
-            font-size: 0.78rem;
+            font-size: 0.8rem;
             white-space: nowrap;
         }
         .history-table td {
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             vertical-align: middle;
         }
         .fo-stat-box {
             background: #f8fafc;
             border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            padding: 8px 12px;
+            border-radius: 10px;
+            padding: 10px 14px;
         }
         .fo-stat-label {
-            font-size: 0.7rem;
+            font-size: 0.72rem;
             font-weight: 700;
             color: #64748b;
             text-transform: uppercase;
         }
         .fo-stat-val {
-            font-size: 1.15rem;
+            font-size: 1.25rem;
             font-weight: 800;
             color: #0f172a;
         }
@@ -87,52 +158,56 @@
     }
 </script>
 
-<div class="container no-print" style="max-width: 780px;">
-    <a href="index.html" onclick="hidePrintableVoucherArea()" class="btn btn-sm btn-outline-secondary mb-3">← Kembali</a>
+<div class="container no-print" style="max-width: 960px;">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <a href="index.html" onclick="hidePrintableVoucherArea()" class="btn btn-outline-secondary fw-bold px-3">← Kembali</a>
+        <span class="fw-bold text-secondary small text-uppercase">Front Office — QR Voucher</span>
+        <div style="width: 95px;"></div>
+    </div>
 
-    <ul class="nav nav-pills nav-justified mb-3" id="foTab" role="tablist">
+    <ul class="nav nav-pills nav-justified mb-4" id="foTab" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link active fw-bold" id="create-tab" data-bs-toggle="tab" data-bs-target="#createPane" type="button" role="tab">Buat Voucher Baru</button>
+            <button class="nav-link active" id="create-tab" data-bs-toggle="tab" data-bs-target="#createPane" type="button" role="tab">Buat Voucher Baru</button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link fw-bold" id="reprint-tab" data-bs-toggle="tab" data-bs-target="#reprintPane" type="button" role="tab">Cetak Ulang / Void</button>
+            <button class="nav-link" id="reprint-tab" data-bs-toggle="tab" data-bs-target="#reprintPane" type="button" role="tab">Cetak Ulang / Void</button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link fw-bold" id="history-tab" data-bs-toggle="tab" data-bs-target="#historyPane" type="button" role="tab">Histori QR Dibuat</button>
+            <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#historyPane" type="button" role="tab">Histori QR Dibuat</button>
         </li>
     </ul>
 
     <div class="tab-content">
         <!-- TAB 1: BUAT VOUCHER BARU -->
-        <div class="tab-pane fade show active" id="createPane" role="tabpanel" style="max-width: 500px; margin: 0 auto;">
-            <div class="card shadow-sm border-0 p-4">
+        <div class="tab-pane fade show active" id="createPane" role="tabpanel" style="max-width: 600px; margin: 0 auto;">
+            <div class="card shadow-sm border-0 p-4 rounded-4">
                 <h5 class="fw-bold text-primary mb-3">Generate QR Voucher Baru</h5>
                 <form id="createForm" onsubmit="confirmAndCreateVoucher(event)">
                     <div class="row mb-3">
                         <div class="col-5">
                             <label class="form-label fw-bold">Nomor Kamar</label>
-                            <input type="text" id="noKamar" class="form-control" placeholder="Contoh: 105" required>
+                            <input type="text" id="noKamar" class="form-control form-control-lg" placeholder="Contoh: 105" required>
                         </div>
                         <div class="col-7">
                             <label class="form-label fw-bold">Nomor Reservasi</label>
-                            <input type="text" id="noReservasi" class="form-control" placeholder="Contoh: RSV-20261119" required>
+                            <input type="text" id="noReservasi" class="form-control form-control-lg" placeholder="Contoh: RSV-20261119" required>
                         </div>
                     </div>
 
                     <div class="row mb-3">
                         <div class="col-6">
                             <label class="form-label fw-bold">Tanggal Check-in</label>
-                            <input type="date" id="tglCheckin" class="form-control" required>
+                            <input type="date" id="tglCheckin" class="form-control form-control-lg" required>
                         </div>
                         <div class="col-6">
                             <label class="form-label fw-bold">Tanggal Check-out</label>
-                            <input type="date" id="tglCheckout" class="form-control" required>
+                            <input type="date" id="tglCheckout" class="form-control form-control-lg" required>
                         </div>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label fw-bold">Jumlah Tamu (Pax Utama)</label>
-                        <select id="paxUtama" class="form-select" onchange="hitungTotalPax()">
+                        <select id="paxUtama" class="form-select form-select-lg fw-semibold" onchange="hitungTotalPax()">
                             <option value="1" data-type="regular">1 Pax (Regular)</option>
                             <option value="2" data-type="regular" selected>2 Pax (Regular)</option>
                             <option value="1" data-type="comp_pax">1 Pax Compliment</option>
@@ -142,42 +217,44 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-bold">Tambahan</label>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebNone" value="none" checked onchange="hitungTotalPax()">
-                            <label class="form-check-label" for="ebNone">Tidak Ada</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid" value="paid" onchange="hitungTotalPax()">
-                            <label class="form-check-label" for="ebPaid">+1 Extra Bed (Paid)</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid2" value="paid_2" onchange="hitungTotalPax()">
-                            <label class="form-check-label" for="ebPaid2">+2 Extra Bed (Paid)</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid3" value="paid_3" onchange="hitungTotalPax()">
-                            <label class="form-check-label" for="ebPaid3">+3 Extra Bed (Paid)</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid4" value="paid_4" onchange="hitungTotalPax()">
-                            <label class="form-check-label" for="ebPaid4">+4 Extra Bed (Paid)</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid6" value="paid_6" onchange="hitungTotalPax()">
-                            <label class="form-check-label" for="ebPaid6">+6 Extra Bed (Paid)</label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="extraBedOpt" id="ebComp" value="compliment" onchange="hitungTotalPax()">
-                            <label class="form-check-label" for="ebComp">+1 Compliment</label>
+                        <div class="option-tile-group">
+                            <label class="option-tile" for="ebNone">
+                                <input class="form-check-input" type="radio" name="extraBedOpt" id="ebNone" value="none" checked onchange="hitungTotalPax()">
+                                <span>Tidak Ada</span>
+                            </label>
+                            <label class="option-tile" for="ebPaid">
+                                <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid" value="paid" onchange="hitungTotalPax()">
+                                <span>+1 Extra Bed (Paid)</span>
+                            </label>
+                            <label class="option-tile" for="ebPaid2">
+                                <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid2" value="paid_2" onchange="hitungTotalPax()">
+                                <span>+2 Extra Bed (Paid)</span>
+                            </label>
+                            <label class="option-tile" for="ebPaid3">
+                                <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid3" value="paid_3" onchange="hitungTotalPax()">
+                                <span>+3 Extra Bed (Paid)</span>
+                            </label>
+                            <label class="option-tile" for="ebPaid4">
+                                <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid4" value="paid_4" onchange="hitungTotalPax()">
+                                <span>+4 Extra Bed (Paid)</span>
+                            </label>
+                            <label class="option-tile" for="ebPaid6">
+                                <input class="form-check-input" type="radio" name="extraBedOpt" id="ebPaid6" value="paid_6" onchange="hitungTotalPax()">
+                                <span>+6 Extra Bed (Paid)</span>
+                            </label>
+                            <label class="option-tile" for="ebComp">
+                                <input class="form-check-input" type="radio" name="extraBedOpt" id="ebComp" value="compliment" onchange="hitungTotalPax()">
+                                <span>+1 Compliment</span>
+                            </label>
                         </div>
                     </div>
 
-                    <div class="alert alert-info py-2 small d-flex justify-content-between align-items-center">
-                        <span>Total QR yang akan dicetak:</span>
-                        <strong id="totalPaxDisplay" style="font-size: 14px;">2 QR Code</strong>
+                    <div class="alert alert-info py-3 px-3 d-flex justify-content-between align-items-center rounded-3">
+                        <span class="fw-semibold">Total QR yang akan dicetak:</span>
+                        <strong id="totalPaxDisplay" style="font-size: 1.05rem;">2 QR Code</strong>
                     </div>
 
-                    <button type="submit" id="btnSubmitCreate" class="btn btn-primary w-100 fw-bold py-2">
+                    <button type="submit" id="btnSubmitCreate" class="btn btn-primary w-100 fw-bold py-3 fs-6 rounded-3">
                         Buat & Cetak QR Voucher
                     </button>
                 </form>
@@ -185,35 +262,35 @@
         </div>
 
         <!-- TAB 2: CETAK ULANG / VOID VOUCHER -->
-        <div class="tab-pane fade" id="reprintPane" role="tabpanel" style="max-width: 500px; margin: 0 auto;">
-            <div class="card shadow-sm border-0 p-4">
+        <div class="tab-pane fade" id="reprintPane" role="tabpanel" style="max-width: 560px; margin: 0 auto;">
+            <div class="card shadow-sm border-0 p-4 rounded-4">
                 <h5 class="fw-bold text-secondary mb-3">Cari Voucher Aktif / Void</h5>
                 <div class="mb-3">
                     <label class="form-label fw-bold">Masukkan Nomor Kamar</label>
-                    <input type="text" id="reprintNoKamar" class="form-control" placeholder="Contoh: 105">
+                    <input type="text" id="reprintNoKamar" class="form-control form-control-lg" placeholder="Contoh: 105">
                 </div>
-                <button type="button" onclick="searchActiveVoucher()" id="btnSearchReprint" class="btn btn-dark w-100 fw-bold py-2">
+                <button type="button" onclick="searchActiveVoucher()" id="btnSearchReprint" class="btn btn-dark w-100 fw-bold py-3 rounded-3">
                     Cari & Cetak Ulang Voucher
                 </button>
 
                 <!-- Tombol & Panel Void Supervisor -->
                 <div class="mt-4 pt-3 border-top">
-                    <button type="button" onclick="toggleVoidPanel()" class="btn btn-outline-danger btn-sm w-100 fw-bold">
+                    <button type="button" onclick="toggleVoidPanel()" class="btn btn-outline-danger w-100 fw-bold py-2">
                         Batalkan / Void Voucher (Otorisasi Supervisor)
                     </button>
 
-                    <div id="voidSection" class="mt-2 p-3 border border-danger rounded bg-light" style="display: none;">
-                        <h6 class="text-danger fw-bold mb-2" style="font-size: 13px;">Pembatalan Voucher (Supervisor)</h6>
+                    <div id="voidSection" class="mt-3 p-3 border border-danger rounded-3 bg-light" style="display: none;">
+                        <h6 class="text-danger fw-bold mb-2">Pembatalan Voucher (Supervisor)</h6>
                         <p class="text-muted small mb-2">Gunakan fitur ini jika terjadi kesalahan input tanggal check-in/check-out atau pindah kamar. Pastikan nomor kamar di atas sudah diisi.</p>
                         <div class="mb-2">
                             <label class="form-label small fw-bold mb-1">Password Supervisor</label>
-                            <input type="password" id="spvPassword" class="form-control form-control-sm" placeholder="Masukkan password supervisor...">
+                            <input type="password" id="spvPassword" class="form-control" placeholder="Masukkan password supervisor...">
                         </div>
-                        <div class="mb-2">
+                        <div class="mb-3">
                             <label class="form-label small fw-bold mb-1">Alasan / Note Pembatalan</label>
-                            <input type="text" id="voidReason" class="form-control form-control-sm" placeholder="Contoh: Salah input tanggal check-out">
+                            <input type="text" id="voidReason" class="form-control" placeholder="Contoh: Salah input tanggal check-out">
                         </div>
-                        <button type="button" onclick="submitVoidVoucher()" id="btnConfirmVoid" class="btn btn-danger btn-sm w-100 fw-bold">
+                        <button type="button" onclick="submitVoidVoucher()" id="btnConfirmVoid" class="btn btn-danger w-100 fw-bold py-2">
                             Konfirmasi Void Voucher
                         </button>
                     </div>
@@ -223,13 +300,13 @@
 
         <!-- TAB 3: HISTORI QR YANG SUDAH DIBUAT -->
         <div class="tab-pane fade" id="historyPane" role="tabpanel">
-            <div class="card shadow-sm border-0 p-3 p-md-4">
+            <div class="card shadow-sm border-0 p-3 p-md-4 rounded-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
                         <h5 class="fw-bold text-primary mb-0">Histori QR Voucher Dibuat</h5>
                         <div class="text-muted small">Cek kembali QR yang sudah diterbitkan agar tidak lupa atau kelewat</div>
                     </div>
-                    <span class="badge bg-secondary" id="foHistoryCount">0 data</span>
+                    <span class="badge bg-secondary fs-6 px-3 py-2" id="foHistoryCount">0 data</span>
                 </div>
 
                 <!-- Ringkasan Total Kamar & Rincian Baris -->
@@ -263,38 +340,38 @@
                 <div class="row g-2 mb-3">
                     <div class="col-md-3 col-6">
                         <label class="form-label small fw-bold mb-1">Dari Tanggal</label>
-                        <input type="date" id="histStartDate" class="form-control form-control-sm">
+                        <input type="date" id="histStartDate" class="form-control">
                     </div>
                     <div class="col-md-3 col-6">
                         <label class="form-label small fw-bold mb-1">Sampai Tanggal</label>
-                        <input type="date" id="histEndDate" class="form-control form-control-sm">
+                        <input type="date" id="histEndDate" class="form-control">
                     </div>
                     <div class="col-md-3 col-6">
                         <label class="form-label small fw-bold mb-1">Filter Kamar / ID / RSV</label>
-                        <input type="text" id="histFilterText" oninput="renderFoHistoryTable()" class="form-control form-control-sm" placeholder="Contoh: 105 atau RSV...">
+                        <input type="text" id="histFilterText" oninput="renderFoHistoryTable()" class="form-control" placeholder="Contoh: 105 atau RSV...">
                     </div>
                     <div class="col-md-3 col-6 d-flex align-items-end">
-                        <button type="button" id="btnLoadFoHistory" onclick="loadFoHistory()" class="btn btn-primary btn-sm w-100 fw-bold">
+                        <button type="button" id="btnLoadFoHistory" onclick="loadFoHistory()" class="btn btn-primary w-100 fw-bold">
                             Muat Histori
                         </button>
                     </div>
                 </div>
 
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <span class="small fw-bold text-secondary">Filter Kategori / Status:</span>
-                    <div class="btn-group btn-group-sm" role="group">
+                    <div class="btn-group" role="group">
                         <input type="radio" class="btn-check" name="foHistFilter" id="foFltAll" value="ALL" checked onchange="renderFoHistoryTable()">
-                        <label class="btn btn-outline-secondary" for="foFltAll">Semua</label>
+                        <label class="btn btn-outline-secondary fw-semibold" for="foFltAll">Semua</label>
 
                         <input type="radio" class="btn-check" name="foHistFilter" id="foFltComp" value="COMPLIMENT" onchange="renderFoHistoryTable()">
-                        <label class="btn btn-outline-info" for="foFltComp">Compliment</label>
+                        <label class="btn btn-outline-info fw-semibold" for="foFltComp">Compliment</label>
 
                         <input type="radio" class="btn-check" name="foHistFilter" id="foFltVoid" value="VOID" onchange="renderFoHistoryTable()">
-                        <label class="btn btn-outline-danger" for="foFltVoid">VOID</label>
+                        <label class="btn btn-outline-danger fw-semibold" for="foFltVoid">VOID</label>
                     </div>
                 </div>
 
-                <div class="table-responsive border rounded" style="max-height: 400px;">
+                <div class="table-responsive border rounded-3" style="max-height: 420px;">
                     <table class="table table-sm table-striped table-hover history-table mb-0">
                         <thead class="table-dark sticky-top">
                             <tr>
@@ -433,7 +510,6 @@
         document.getElementById('histEndDate').value = todayStr;
         hitungTotalPax();
 
-        // Sinkronisasi perpindahan menu: selalu sembunyikan area cetak/void saat keluar dari tab aktif
         document.querySelectorAll('#foTab [data-bs-toggle="tab"]').forEach(btn => {
             btn.addEventListener('show.bs.tab', function(ev) {
                 const targetId = ev.target.getAttribute('data-bs-target');
