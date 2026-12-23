@@ -296,6 +296,9 @@
                     </div>
                 </div>
 
+                <!-- Banner Peringatan Koneksi Lambat (Fallback Cache) -->
+                <div id="reconWarningBanner" class="alert alert-warning py-1 px-2 small mb-2 no-print" style="display: none;"></div>
+
                 <!-- 6 Kartu KPI -->
                 <div class="row g-2 mb-3">
                     <div class="col-4">
@@ -408,7 +411,7 @@
         return `${yyyy}-${mm}-${dd}`;
     }
 
-    function callJsonpRequest(baseUrl, paramsObj, onDone, timeoutMs = 11000, onAbortRegister = null) {
+    function callJsonpRequest(baseUrl, paramsObj, onDone, timeoutMs = 20000, onAbortRegister = null) {
         let abortedByUser = false;
         const cbName = "cbJsonp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
         let finished = false;
@@ -466,6 +469,42 @@
         document.body.appendChild(scriptEl);
     }
 
+    function callJsonpWithRetry(paramsObj, onDone, timeoutMs = 20000, maxRetries = 1, onAbortRegister = null) {
+        let currentAbort = null;
+        let cancelled = false;
+
+        if (typeof onAbortRegister === "function") {
+            onAbortRegister(() => {
+                cancelled = true;
+                if (typeof currentAbort === "function") {
+                    currentAbort();
+                }
+            });
+        }
+
+        function attemptCall(attemptIdx) {
+            if (cancelled) return;
+            callJsonpRequest(
+                API_URL,
+                paramsObj,
+                function(res, isNetErr) {
+                    if (cancelled) return;
+                    if (isNetErr && attemptIdx < maxRetries) {
+                        setTimeout(() => attemptCall(attemptIdx + 1), 700);
+                        return;
+                    }
+                    onDone(res, isNetErr);
+                },
+                timeoutMs,
+                (abortFn) => {
+                    currentAbort = abortFn;
+                }
+            );
+        }
+
+        attemptCall(0);
+    }
+
     window.onload = function() {
         document.getElementById('reconDateInput').value = getTodayLocalStr();
 
@@ -513,8 +552,7 @@
         btn.innerText = "Memeriksa & Menyimpan PIN...";
         errBox.style.display = "none";
 
-        callJsonpRequest(
-            API_URL,
+        callJsonpWithRetry(
             { action: "verifyStaff", pin: pin },
             function(res, isNetErr) {
                 btn.disabled = false;
@@ -541,7 +579,8 @@
                     document.getElementById('staffPinInput').focus();
                 }
             },
-            10000
+            15000,
+            1
         );
     }
 
@@ -623,8 +662,7 @@
 
         const todayStr = getTodayLocalStr();
 
-        callJsonpRequest(
-            API_URL,
+        callJsonpWithRetry(
             {
                 action: "scan",
                 voucherId: cleanCode,
@@ -664,7 +702,8 @@
                     detail.innerText = `Kode: ${cleanCode}`;
                 }
             },
-            11000,
+            20000,
+            1,
             (abortFn) => {
                 activeScanAbortFn = abortFn;
             }
@@ -694,9 +733,13 @@
         lastScannedAt = Date.now();
         isScanningLocked = false;
 
+        if (!isCameraRunning && !isCameraStarting) {
+            startCameraScanner();
+        }
+
         setTimeout(() => {
             isResumingCamera = false;
-        }, 120);
+        }, 180);
     }
 
     function onSwitchToScan() {
@@ -709,6 +752,18 @@
         loadDailyReconcile(false);
     }
 
+    function setReconWarning(text) {
+        const banner = document.getElementById('reconWarningBanner');
+        if (!banner) return;
+        if (text) {
+            banner.innerText = text;
+            banner.style.display = "block";
+        } else {
+            banner.innerText = "";
+            banner.style.display = "none";
+        }
+    }
+
     function loadDailyReconcile(forceRefresh = true) {
         const targetDate = document.getElementById('reconDateInput').value;
         if (!targetDate) {
@@ -717,6 +772,7 @@
         }
 
         if (!forceRefresh && Array.isArray(reconcileCacheByDate[targetDate])) {
+            setReconWarning("");
             dailyRowsCache = reconcileCacheByDate[targetDate];
             calculateAndRenderReconcile(dailyRowsCache);
             return;
@@ -728,12 +784,14 @@
         const btn = document.getElementById('btnLoadRecon');
         btn.disabled = true;
         btn.innerText = "Memuat...";
+        setReconWarning("");
 
         const tbody = document.getElementById('reconTableBody');
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Mengambil data rekonsiliasi...</td></tr>`;
+        if (dailyRowsCache.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Mengambil data rekonsiliasi...</td></tr>`;
+        }
 
-        callJsonpRequest(
-            API_URL,
+        callJsonpWithRetry(
             { action: "report", startDate: targetDate, endDate: targetDate },
             function(res, isNetErr) {
                 isReconLoading = false;
@@ -748,12 +806,17 @@
                     );
                     reconcileCacheByDate[targetDate] = filteredRows;
                     dailyRowsCache = filteredRows;
+                    setReconWarning("");
+                    calculateAndRenderReconcile(dailyRowsCache);
+                } else if (dailyRowsCache.length > 0) {
+                    setReconWarning("Koneksi lambat — menampilkan data terakhir. Klik Tampilkan untuk menyegarkan.");
                     calculateAndRenderReconcile(dailyRowsCache);
                 } else {
                     tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${isNetErr ? "Gagal terhubung ke server! Klik Tampilkan untuk mencoba lagi." : (res ? res.message : "Gagal memuat data.")}</td></tr>`;
                 }
             },
-            12000
+            22000,
+            1
         );
     }
 
