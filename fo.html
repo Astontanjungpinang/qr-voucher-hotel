@@ -899,8 +899,6 @@
         const container = document.getElementById('voucherCardsContainer');
         container.innerHTML = "";
 
-        const totalLembar = vouchersData.length;
-
         vouchersData.forEach((item, index) => {
             const nomorUrut = index + 1;
             const qrDivId = "qrCodeBox_" + index;
@@ -929,7 +927,7 @@
                 <div class="voucher-sheet text-center bg-white mx-auto mb-2" style="max-width: 195px; padding: 6px 8px; border: 1px dashed #999; page-break-after: always; color: #000;">
                     <div style="font-weight: bold; font-size: 12px; letter-spacing: 0.4px;">ASTON TANJUNGPINANG</div>
                     <div style="font-size: 8.5px; border-bottom: 1px solid #000; padding-bottom: 2px; margin-bottom: 3px;">HOTEL & CONFERENCE CENTER</div>
-                    <div style="font-weight: bold; font-size: 10.5px;">BREAKFAST VOUCHER (${nomorUrut}/${totalLembar})</div>
+                    <div style="font-weight: bold; font-size: 11px;">Voucher ${nomorUrut}</div>
                     ${labelKategori}
                     <div class="d-flex justify-content-between px-1 mt-1" style="font-size: 10.5px;">
                         <span>Kamar: <strong>${item.noKamar}</strong></span>
@@ -943,9 +941,7 @@
                         <div id="${qrDivId}"></div>
                     </div>
 
-                    <div style="font-size: 8.5px; margin-top: 2px;">
-                        Sarapan 05:30 - 11:30 WIB${isReprint ? " (Reprint)" : ""}
-                    </div>
+                    ${isReprint ? `<div style="font-size: 8.5px; margin-top: 2px;">Reprint</div>` : ``}
                 </div>
             `;
 
