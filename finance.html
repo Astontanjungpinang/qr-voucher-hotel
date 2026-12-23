@@ -304,6 +304,9 @@
 <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbx3_JkXlRjxB_X0oss4UCRNM_XUMuhp7M-LqWDKOb0UneTCr0VqHrdgOqiKuE7549_5Qw/exec";
 
+    const BREAKFAST_CLOSE_MINUTES = (11 * 60) + 30; // 11:30
+    const HOTEL_CHECKOUT_MINUTES = 12 * 60;          // 12:00
+
     let rawAuditRows = [];
     let processedAuditRows = [];
     let isLoadingReport = false;
@@ -315,6 +318,11 @@
         const mm = String(now.getMonth() + 1).padStart(2, '0');
         const dd = String(now.getDate()).padStart(2, '0');
         return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getCurrentMinutesOfDay() {
+        const now = new Date();
+        return (now.getHours() * 60) + now.getMinutes();
     }
 
     function isPaidEb(ebType) {
@@ -466,30 +474,38 @@
     }
 
     function resolveReportRowCategory(row, startDate, endDate) {
-    const dbStatus = (row.status || "AKTIF").toString().trim().toUpperCase();
-    if (dbStatus === "VOID") return "VOID";
+        const dbStatus = (row.status || "AKTIF").toString().trim().toUpperCase();
+        if (dbStatus === "VOID") return "VOID";
 
-    const scanCount = parseInt(row.totalScan || "0", 10);
-    if (scanCount > 0) {
-        return "SCANNED";
-    }
-
-    if (dbStatus === "EXPIRED") {
-        return "EXPIRED";
-    }
-
-    if (startDate === endDate) {
-        if (row.tglCheckout && row.tglCheckout < endDate) {
-            return "EXPIRED";
+        const scanCount = parseInt(row.totalScan || "0", 10);
+        if (scanCount > 0) {
+            return "SCANNED";
         }
-        return "UNSCANNED";
-    }
 
-    return "UNSCANNED";
-}
-
+        // Hormati status EXPIRED dari server/FO terlebih dahulu
         if (dbStatus === "EXPIRED") {
             return "EXPIRED";
+        }
+
+        const checkout = (row.tglCheckout || "").toString().trim();
+        const todayStr = getTodayLocalStr();
+        const nowMinutes = getCurrentMinutesOfDay();
+
+        if (checkout) {
+            // Jika sudah melewati hari check-out pada laporan single-day atau hari berjalan
+            if (startDate === endDate && checkout < endDate) {
+                return "EXPIRED";
+            }
+            if (todayStr > checkout) {
+                return "EXPIRED";
+            }
+            // Pada hari check-out, jika sudah melewati jam check-out standar (12:00) atau jam sarapan (11:30)
+            if (todayStr === checkout && nowMinutes >= HOTEL_CHECKOUT_MINUTES) {
+                return "EXPIRED";
+            }
+            if (startDate === endDate && endDate === checkout && todayStr === checkout && nowMinutes >= BREAKFAST_CLOSE_MINUTES) {
+                return "EXPIRED";
+            }
         }
 
         return "UNSCANNED";
