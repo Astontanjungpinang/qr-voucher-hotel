@@ -592,7 +592,7 @@
     function confirmAndCreateVoucher(e) {
         e.preventDefault();
 
-        const noKamar = document.getElementById('noKamar').value.trim();
+        const noKamar = document.getElementById('noKamar').value.replace(/\s+/g, ' ').trim();
         const noReservasi = document.getElementById('noReservasi').value.trim();
         const tglCheckin = document.getElementById('tglCheckin').value;
         const tglCheckout = document.getElementById('tglCheckout').value;
@@ -652,14 +652,17 @@
                 }
 
                 if (res.hasOverlapRedeemed) {
-                    btn.disabled = false;
-                    btn.innerText = "Buat & Cetak QR Voucher";
-                    alert(
-                        `PEMBUATAN VOUCHER DIBLOKIR (OVERLAP REDEEMED)!\n\n` +
-                        `Kamar ${noKamar} sudah memiliki ${res.overlapRedeemedCount} voucher REDEEMED pada periode tanggal yang beririsan.\n` +
-                        `Silakan koordinasikan dengan Supervisor FO / Finance sebelum menerbitkan voucher baru.`
+                    const lanjut = confirm(
+                        `PERINGATAN OVERLAP REDEEMED:\n\n` +
+                        `Kamar ${noKamar} memiliki ${res.overlapRedeemedCount} voucher REDEEMED pada periode tanggal yang beririsan.\n` +
+                        `Catatan ini akan dicatat di audit Finance.\n\n` +
+                        `Lanjutkan membuat QR Voucher baru?`
                     );
-                    return;
+                    if (!lanjut) {
+                        btn.disabled = false;
+                        btn.innerText = "Buat & Cetak QR Voucher";
+                        return;
+                    }
                 }
 
                 prosesCreateVoucherKeServer(noKamar, noReservasi, tglCheckin, tglCheckout, info);
@@ -690,6 +693,9 @@
                 if (res && res.result === "success") {
                     const listVouchers = res.vouchers || res.data || [];
                     isFoHistoryLoaded = false;
+                    if (res.warning) {
+                        alert(`${res.message}\n\nCatatan Audit: ${res.warning}`);
+                    }
                     renderMultiQR(listVouchers, false);
                 } else {
                     const errMsg = isNetErr ? "Gagal terhubung ke server!" : (res ? res.message : "Gagal membuat voucher.");
@@ -705,7 +711,7 @@
     }
 
     function searchActiveVoucher() {
-        const noKamar = document.getElementById('reprintNoKamar').value.trim();
+        const noKamar = document.getElementById('reprintNoKamar').value.replace(/\s+/g, ' ').trim();
         if (!noKamar) {
             alert("Masukkan Nomor Kamar terlebih dahulu!");
             return;
@@ -748,7 +754,7 @@
     }
 
     function submitVoidVoucher() {
-        const noKamar = document.getElementById('reprintNoKamar').value.trim();
+        const noKamar = document.getElementById('reprintNoKamar').value.replace(/\s+/g, ' ').trim();
         const password = document.getElementById('spvPassword').value.trim();
         const reason = document.getElementById('voidReason').value.trim();
 
